@@ -11,7 +11,7 @@
                 $metricFilters = fn ($base, $key) => array_replace($base, match ($key) { 'incoming_today' => ['queue' => 'today'], 'ps_today' => ['queue' => 'ps_today'], 'total' => [], default => ['bucket' => $key] });
             @endphp
             <tbody><tr class="region-band"><th scope="row" class="branch-sticky"><button type="button" class="region-toggle" data-region-toggle aria-expanded="false" aria-controls="{{ $bodyId }}"><span class="region-chevron" aria-hidden="true">›</span><span>{{ $group['name'] }}<small>{{ count($group['rows']) }} Branch</small></span></button></th>
-                @foreach($columns as $key => $label)<td class="numeric"><x-order-count :count="$group['totals'][$key]" :filters="$metricFilters($regionFilters, $key)" :label="$group['name'].' · '.$label"/></td>@endforeach
+                @foreach($columns as $key => $label)<td class="numeric {{ $key === 'total' ? 'total-cell' : '' }}"><x-order-count :count="$group['totals'][$key]" :filters="$metricFilters($regionFilters, $key)" :label="$group['name'].' · '.$label"/></td>@endforeach
             </tr></tbody>
             <tbody id="{{ $bodyId }}" data-region-body hidden>
                 @foreach($group['rows'] as $row)
@@ -21,7 +21,7 @@
                 @endforeach
             </tbody>
         @empty<tbody><tr><td colspan="12"><div class="empty"><h3>Tidak ada Branch sesuai filter</h3><p>Ubah pilihan Region atau Branch untuk melihat rekap.</p></div></td></tr></tbody>@endforelse
-        <tfoot><tr><th scope="row" class="branch-sticky">Grand Total Jawa–Bali</th>@foreach($columns as $key => $label)@php($grandFilters = array_replace($scopeFilters, match ($key) { 'incoming_today' => ['queue' => 'today'], 'ps_today' => ['queue' => 'ps_today'], 'total' => [], default => ['bucket' => $key] }))<td class="numeric"><x-order-count :count="$grand[$key]" :filters="$grandFilters" :label="'Grand Total · '.$label"/></td>@endforeach</tr></tfoot>
+        <tfoot><tr><th scope="row" class="branch-sticky">Grand Total Jawa–Bali</th>@foreach($columns as $key => $label)@php($grandFilters = array_replace($scopeFilters, match ($key) { 'incoming_today' => ['queue' => 'today'], 'ps_today' => ['queue' => 'ps_today'], 'total' => [], default => ['bucket' => $key] }))<td class="numeric {{ $key === 'total' ? 'total-cell' : '' }}"><x-order-count :count="$grand[$key]" :filters="$grandFilters" :label="'Grand Total · '.$label"/></td>@endforeach</tr></tfoot>
     </table></div>
-    <div class="area-table-note small muted"><strong>OGP BIMA:</strong> OGP BIMA + RESUBMIT AO. <strong>Kendala:</strong> KENDALA, HOLD, BUTUH QE, PERIZINAN. <strong>Lainnya:</strong> progress belum diisi, CNDC, KONFIRMASI PIC, DELIVERY MATERIAL, CLOSE ON DESK, dan status lama lainnya. Delapan kategori progress menjumlah ke Total Order. New Order Hari ini memakai TGL ORDER hari ini (WIB); PS Hari ini memakai aturan PS dan TGL PS hari ini. Label Complete tidak mengubah ketentuan PS.</div>
+    <x-dashboard-note><strong>OGP BIMA:</strong> OGP BIMA + RESUBMIT AO. <strong>Kendala:</strong> KENDALA, HOLD, BUTUH QE, PERIZINAN. <strong>Lainnya:</strong> progress belum diisi, CNDC, KONFIRMASI PIC, DELIVERY MATERIAL, CLOSE ON DESK, dan status lama lainnya. Delapan kategori progress menjumlah ke Total Order. New Order Hari ini memakai TGL ORDER hari ini (WIB); PS Hari ini memakai aturan PS dan TGL PS hari ini. Label Complete tidak mengubah ketentuan PS.</x-dashboard-note>
 </section>

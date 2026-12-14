@@ -1,6 +1,7 @@
 @extends('layouts.app')
 @section('title', 'Dashboard Area')
 @section('content')
+<div class="dashboard-page">
 @php
     $scopeFilters = array_filter(['region' => request('region'), 'branch' => request('branch'), 'service' => request('service'), 'jenis_pekerjaan' => request('jenis_pekerjaan', 'all')], fn ($v) => $v !== null && $v !== '');
     $columns = \App\Support\ProgressSummary::LABELS;
@@ -57,4 +58,5 @@
 @endif
 </div>
 @include('dashboard.order-dialog')
+</div>
 @endsection

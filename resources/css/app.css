@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import './dashboard.css';
 .material-template { min-height:650px; line-height:1.8; resize:vertical; }
 .material-steps { padding-left:20px; list-style:decimal; display:grid; gap:12px; }
 

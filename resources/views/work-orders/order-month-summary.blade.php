@@ -33,5 +33,5 @@
         @endforeach
     </tr>@empty<tr><td colspan="5"><div class="empty"><h3>Belum ada order bertanggal</h3><p>Rekap terisi setelah order dengan TGL ORDER tersedia pada cakupan ini.</p></div></td></tr>@endforelse
     </tbody></table></div></details></div>
-    <div class="area-table-note small muted">Sudah PS adalah bagian dari Progress CLOSE dan wajib memenuhi 14 Status Bima. Status Bima tersebut otomatis menyesuaikan progress menjadi CLOSE saat import. Bulan di sini adalah bulan masuk order, bukan bulan terjadinya PS; grafik harian tetap memakai TGL PS. Waktu penyesuaian otomatis tidak dianggap tanggal PS. @if($orderMonths['undated']){{ number_format($orderMonths['undated']) }} order tanpa TGL ORDER tidak masuk rekap bulan.@endif</div>
+    <x-dashboard-note>Sudah PS adalah bagian dari Progress CLOSE dan wajib memenuhi 14 Status Bima. Status Bima tersebut otomatis menyesuaikan progress menjadi CLOSE saat import. Bulan di sini adalah bulan masuk order, bukan bulan terjadinya PS; grafik harian tetap memakai TGL PS. Waktu penyesuaian otomatis tidak dianggap tanggal PS. @if($orderMonths['undated']){{ number_format($orderMonths['undated']) }} order tanpa TGL ORDER tidak masuk rekap bulan.@endif</x-dashboard-note>
 </section>

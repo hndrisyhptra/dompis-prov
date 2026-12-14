@@ -1,6 +1,7 @@
 @extends('layouts.app')
 @section('title', 'Dashboard Branch')
 @section('content')
+<div class="dashboard-page">
 @php
 $orderFilters = array_filter(['branch' => request('branch'), 'jenis_pekerjaan' => request('jenis_pekerjaan', 'NEW INSTALL')], fn ($value) => $value !== null && $value !== '');
 $selectedBranch = $branches->firstWhere('id_branches', (int) request('branch'));
@@ -40,4 +41,5 @@ $selectedBranch = $branches->firstWhere('id_branches', (int) request('branch'));
 </div>
 <section class="panel gap-top"><div class="panel-head dashboard-table-heading"><div><h2>Order untuk ditindaklanjuti</h2><p class="small muted">Enam prioritas teratas · Buka Work Order untuk melihat seluruh outstanding.</p></div><div class="dashboard-table-tools"><a href="{{ route('work-orders.index', $orderFilters + ['queue' => 'outstanding']) }}" class="button secondary compact-button" title="Lihat seluruh outstanding di Work Order">Lihat semua</a></div></div><div class="table-wrap dashboard-table-scroll"><table class="orders-table dashboard-table"><thead><tr><th class="branch-sticky">No WO / TQ-SC-ID</th><th>Branch / STO</th><th>Status Progress</th><th class="numeric">Kendala aktif</th><th>Update terakhir</th><th>Aksi</th></tr></thead><tbody>@forelse($attention as $order)<tr><td class="mono branch-sticky">{{ $order->no_tq_sc_id }}</td><td>{{ $order->assignedBranch?->name }}<div class="small muted">{{ $order->sto }}</div></td><td><span class="badge">{{ $order->progressLabel() }}</span></td><td class="numeric">{{ $order->open_issues_count }}</td><td>{{ $order->last_progress_at?->timezone('Asia/Jakarta')->format('d M H:i') ?? 'Belum diperbarui' }}</td><td>@include('work-orders.row-actions')</td></tr>@empty<tr><td colspan="6"><div class="empty"><h3>{{ $assigned_total ? 'Tidak ada outstanding pada filter ini' : 'Belum ada order Branch' }}</h3><p>{{ $assigned_total ? 'Periksa daftar order untuk melihat pekerjaan yang sudah ditutup.' : 'Order akan muncul otomatis setelah Admin Area melakukan import dan mapping branch sesuai.' }}</p></div></td></tr>@endforelse</tbody></table></div></section>
 @include('dashboard.order-dialog')
+</div>
 @endsection

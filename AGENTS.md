@@ -1,5 +1,10 @@
 # AGENTS.md — OLO Command Center
 
+## Perapian tabel dashboard — 2 Desember 2026
+Area/Branch memakai gaya tabel scoped dashboard-page: header/angka/Region/Branch konsisten, nol muted, Total sticky kanan pada tabel lebar, PS/STUCK/aging>28 dan tanggal PS hari ini diberi penekanan. Catatan perhitungan menjadi details native. OPEN/STUCK dan aging tetap tanpa batas tinggi untuk screenshot desktop; mobile scroll horizontal menjaga teks. Filter, hitungan, scope, klik angka/modal/detail, collapse dan state lama tetap. Tidak ada migration/env/dependency atau perubahan query/data. Browser QA/deploy belum dilakukan. Manifest dan hasil tes: docs/DASHBOARD_TABLE_REFINEMENT.md.
+Arahan lanjutan ukuran lebih kecil: seluruh tabel dashboard termasuk harian/bulanan/modal memakai isi12px, header11–12px, padding sel5×8px atau lebih padat, judul14px dan minimum lebar tabel/identitas diperkecil. Target sentuh mobile tetap, tidak menyembunyikan kolom atau mengubah fitur/data; modul CSS tetap hanya scoped dashboard.
+Arahan berikutnya: seluruh tabel dashboard mempunyai grid1px horizontal/vertikal dan garis luar memakai token border light/dark; header bertingkat, data dan total tetap bergaris tanpa mengubah ukuran atau hitungan.
+
 ## Log Task BIMA tidak terbaca — perbaikan 2 November 2026
 Error produksi MAC invalid pada Log Task BIMA dapat menggagalkan rendering Detail setelah progress/kendala sebenarnya tersimpan. Presentasi menangkap DecryptException khusus per log dan memvalidasi diff, memberi peringatan tanpa mengubah ciphertext/cast/MAC atau otorisasi. Status/actor/waktu dan log sehat tetap tampil; hanya20 log halaman aktif diperiksa, warning hanya ID. CLI olo:check-bima-log-encryption membaca batch tanpa mutasi/isi sensitif. Kunci lama belum diketahui: pertahankan APP_KEY aktif, cari backup tepercaya dan gunakan APP_PREVIOUS_KEYS resmi bila tersedia; jangan key:generate/hapus riwayat. Tidak ada migration/dependency baru atau pemulihan kunci/deploy yang diklaim. Detail langkah, manifest dan pengujian: docs/BIMA_LOG_ENCRYPTION_RECOVERY.md.
 
