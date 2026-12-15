@@ -71,6 +71,8 @@
 }
 .dashboard-page .region-chevron::before { content: ''; width: 6px; height: 6px; border-top: 1.5px solid currentColor; border-right: 1.5px solid currentColor; transform: rotate(45deg); margin-left: -3px; }
 .dashboard-page .dashboard-table .region-branch-name { padding-left: 32px; }
+.dashboard-page .open-product-table { min-width: 300px; }
+.dashboard-page .open-product-table .open-product-column { min-width: 100px; max-width: 180px; white-space: normal; overflow-wrap: anywhere; }
 .dashboard-page .dashboard-table .total-cell { background: var(--report-head); border-left: 0; font-weight: 700; }
 .dashboard-page .dashboard-table .total-cell:last-child { position: sticky; right: 0; min-width: 80px; box-shadow: -1px 0 0 var(--border); }
 .dashboard-page .dashboard-table thead .total-cell { z-index: 2; }

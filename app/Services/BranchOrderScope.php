@@ -17,6 +17,14 @@ class BranchOrderScope
             : $user->branches()->where('active', true)->orderBy('name')->get();
     }
 
+    public function services(Builder $orders): Collection
+    {
+        $product = MappingOrderAnalyticsService::productNameExpression();
+
+        return $orders->selectRaw($product.' AS service_name')->whereRaw($product.' IS NOT NULL')
+            ->distinct()->orderBy('service_name')->pluck('service_name');
+    }
+
     public function orders(User $user, array $filters): Builder
     {
         if (! empty($filters['branch'])) {
@@ -40,8 +48,10 @@ class BranchOrderScope
         if (! empty($filters['unassigned'])) {
             $query->whereNull('id_branches');
         }
-        if (! empty($filters['service'])) {
-            $query->where('layanan', $filters['service']);
+        if (! empty($filters['service_missing'])) {
+            $query->whereRaw(MappingOrderAnalyticsService::productNameExpression().' IS NULL');
+        } elseif (isset($filters['service']) && $filters['service'] !== '') {
+            $query->whereRaw(MappingOrderAnalyticsService::productNameExpression().' = ?', [$filters['service']]);
         }
         if (! empty($filters['order_month'])) {
             $month = CarbonImmutable::createFromFormat('!Y-m', $filters['order_month']);

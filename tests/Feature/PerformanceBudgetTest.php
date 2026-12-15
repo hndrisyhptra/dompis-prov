@@ -167,7 +167,7 @@ class PerformanceBudgetTest extends OloTestCase
             'task_bima' => 'Approval E2E Testing Manual', 'status_bima' => 'COMPLETE', 'progress_category' => 'CLOSE', 'tgl_ps' => now('Asia/Jakarta')->toDateString(),
             'source_bima_fields' => [], 'source_snapshot_hash' => hash('sha256', 'tab-performance')]);
         $summaries = [];
-        foreach (['progress', 'owner-group', 'ach-ps'] as $tab) {
+        foreach (['progress', 'owner-group', 'ach-ps', 'mapping-order'] as $tab) {
             DB::flushQueryLog();
             DB::enableQueryLog();
             try {
@@ -182,14 +182,17 @@ class PerformanceBudgetTest extends OloTestCase
             $this->assertSame($tab === 'progress', $page->viewData('orderMonths') !== null);
             $this->assertSame($tab === 'owner-group', $page->viewData('ownerGroups') !== null);
             $this->assertSame($tab === 'ach-ps', $page->viewData('psDailyTable') !== null);
+            $this->assertSame($tab === 'mapping-order', $page->viewData('openProducts') !== null);
             $this->assertSame($tab === 'owner-group', str_contains($sql, 'mapping_ownergrup'));
             $this->assertSame($tab === 'ach-ps', str_contains($sql, 'as ps_date'));
             $this->assertSame($tab === 'progress', str_contains($sql, 'as order_month'));
+            $this->assertSame($tab === 'mapping-order', str_contains($sql, 'as product_name'));
         }
         $this->assertSame($summaries['progress'], $summaries['owner-group']);
         $this->assertSame($summaries['progress'], $summaries['ach-ps']);
+        $this->assertSame($summaries['progress'], $summaries['mapping-order']);
         $order->update(['progress_category' => 'SURVEY']);
-        foreach (['progress', 'owner-group', 'ach-ps'] as $tab) {
+        foreach (['progress', 'owner-group', 'ach-ps', 'mapping-order'] as $tab) {
             $this->get(route('area.dashboard', ['tab' => $tab]))->assertOk()
                 ->assertViewHas('summary', fn ($data) => $data['ps_total'] === 0 && $data['total'] === 1);
             $this->actingAs($this->user(Role::BranchHd))->get(route('area.dashboard', ['tab' => $tab]))->assertForbidden();

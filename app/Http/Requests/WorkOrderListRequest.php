@@ -25,6 +25,7 @@ class WorkOrderListRequest extends FormRequest
     {
         return ['q' => 'nullable|string|max:191', 'jenis_pekerjaan' => 'nullable|string|max:80', 'status' => 'nullable|string|max:80', 'branch' => 'nullable|integer',
             'region' => 'nullable|integer|exists:regions,id_regions', 'service' => 'nullable|string|max:255',
+            'service_missing' => 'nullable|boolean|prohibits:service',
             'order_month' => 'nullable|date_format:Y-m|after_or_equal:2000-01|before_or_equal:2100-12',
             'owner_group' => ['bail', 'nullable', 'string', 'max:80', OwnerGroup::validateFilter(...)],
             'mapping_order' => ['nullable', Rule::in([...MappingOrderAnalyticsService::CATEGORIES, 'unmapped', 'open_stuck'])],

@@ -41,7 +41,7 @@ class PublicMonitoringController extends Controller
             'activeTab' => $filters['tab'] ?? 'progress',
             'branches' => $this->branches(),
             'regions' => Region::withTrashed()->orderBy('name')->get(),
-            'services' => WorkOrder::whereNotNull('layanan')->distinct()->orderBy('layanan')->pluck('layanan')->filter(),
+            'services' => $scope->services(WorkOrder::query()),
             'types' => $this->types(),
         ]);
     }

@@ -28,6 +28,65 @@ class MappingOrderAnalyticsService
         return $query;
     }
 
+    public static function productNameExpression(): string
+    {
+        return "NULLIF(TRIM(work_orders.layanan), '')";
+    }
+
+    public function openByProduct(Builder $base): array
+    {
+        $filters = ['mapping_order' => 'OPEN'];
+        $rows = self::applyDetailFilters(clone $base, $filters)->reorder()->setEagerLoads([])
+            ->select('work_orders.id_branches')->selectRaw(self::productNameExpression().' AS product_name');
+        $byBranch = $base->getConnection()->query()->fromSub($rows->toBase(), 'open_orders')
+            ->select('id_branches', 'product_name')->selectRaw('COUNT(*) AS order_count')
+            ->groupBy('id_branches', 'product_name');
+        // Use one label per database collation group across all branches, just like the service filter.
+        $counts = $base->getConnection()->query()->fromSub($byBranch, 'branch_products')
+            ->select('id_branches', 'order_count')
+            ->selectRaw('MIN(product_name) OVER (PARTITION BY product_name) AS product_label')->get();
+        $branches = Branch::withTrashed()->with(['region' => fn ($query) => $query->withTrashed()])
+            ->whereIn('id_branches', $counts->pluck('id_branches')->filter()->unique())->get()->keyBy('id_branches');
+
+        $regions = [];
+        $columns = [];
+        $totals = [];
+        $total = 0;
+        foreach ($counts as $row) {
+            $branch = $branches->get($row->id_branches);
+            $regionId = $branch?->region_id;
+            $regionKey = $regionId ?? 'without_region';
+            $branchKey = $row->id_branches ?? 'unassigned';
+            $regions[$regionKey] ??= ['name' => $branch?->region?->name ?? 'Tanpa Region',
+                'filters' => $regionId === null ? ['without_region' => 1] : ['region' => $regionId],
+                'counts' => [], 'total' => 0, 'branches' => []];
+            $regions[$regionKey]['branches'][$branchKey] ??= ['name' => $branch?->name ?? 'Belum ditugaskan',
+                'filters' => $row->id_branches === null ? ['unassigned' => 1] : ['branch' => $row->id_branches],
+                'counts' => [], 'total' => 0];
+            $count = (int) $row->order_count;
+            $productKey = $row->product_label === null ? 'missing' : 'service:'.$row->product_label;
+            $columns[$productKey] ??= [
+                'name' => $row->product_label ?? 'Layanan belum terisi',
+                'filters' => $row->product_label === null ? ['service_missing' => 1] : ['service' => $row->product_label],
+            ];
+            $regions[$regionKey]['branches'][$branchKey]['counts'][$productKey] = $count;
+            $regions[$regionKey]['branches'][$branchKey]['total'] += $count;
+            $regions[$regionKey]['counts'][$productKey] = ($regions[$regionKey]['counts'][$productKey] ?? 0) + $count;
+            $regions[$regionKey]['total'] += $count;
+            $totals[$productKey] = ($totals[$productKey] ?? 0) + $count;
+            $total += $count;
+        }
+        uasort($columns, fn ($left, $right) => isset($left['filters']['service_missing']) <=> isset($right['filters']['service_missing'])
+            ?: strnatcasecmp($left['name'], $right['name']) ?: strcmp($left['name'], $right['name']));
+        uasort($regions, fn ($left, $right) => strnatcasecmp($left['name'], $right['name']));
+        foreach ($regions as &$region) {
+            uasort($region['branches'], fn ($left, $right) => strnatcasecmp($left['name'], $right['name']));
+        }
+        unset($region);
+
+        return compact('filters', 'columns', 'regions', 'totals', 'total');
+    }
+
     public function summary(Builder $base, bool $area, string $jobType = 'all', ?Collection $branches = null): array
     {
         $category = self::categoryExpression($base);
