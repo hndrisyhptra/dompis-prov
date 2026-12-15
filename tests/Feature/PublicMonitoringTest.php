@@ -11,7 +11,7 @@ class PublicMonitoringTest extends OloTestCase
     public function test_public_pages_use_real_data_and_expose_only_the_public_projection(): void
     {
         $this->pull([
-            $this->row('PRIVATE-ORDER-REFERENCE', [8 => 'Khusus Nama Pelanggan', 9 => 'Khusus Alamat Pelanggan']),
+            $this->row('PRIVATE-ORDER-REFERENCE', [6 => 'STO-UJI-PUBLIK', 8 => 'Khusus Nama Pelanggan', 9 => 'Khusus Alamat Pelanggan']),
             $this->row('BRANCH-PRIVATE-BOOKMARK'),
             $this->row('HISTORICAL-PS-BOOKMARK'),
         ]);
@@ -51,10 +51,11 @@ class PublicMonitoringTest extends OloTestCase
             ->assertDontSee('Catatan kendala internal uji')->assertDontSee('PIC internal uji');
         $this->get(route('public.orders', ['branch' => $this->branch->getKey()]))->assertOk()
             ->assertSee('Cari &amp; filter order', false)->assertSee('Belum diperbarui')->assertSee('Status Bima')
+            ->assertSee('>STO-UJI-PUBLIK<', false)->assertSee('STO STO-UJI-PUBLIK')
             ->assertSee('PRIVATE-ORDER-REFERENCE')->assertSee('Khusus Nama Pelanggan')->assertDontSee('Khusus Alamat Pelanggan')
             ->assertDontSee('SID-0099')->assertDontSee(route('work-orders.show', $shared));
         $this->get(route('public.orders', ['branch' => $this->branch->getKey(), 'modal' => 1]))->assertOk()
-            ->assertHeader('X-Dashboard-Fragment', 'orders')
+            ->assertHeader('X-Dashboard-Fragment', 'orders')->assertSee('>STO-UJI-PUBLIK<', false)
             ->assertViewHas('orders', fn ($orders) => $orders->total() === 2)
             ->assertSee('PRIVATE-ORDER-REFERENCE')->assertDontSee('SID-0099')
             ->assertSee('Khusus Nama Pelanggan')->assertDontSee('Khusus Alamat Pelanggan')
