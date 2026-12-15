@@ -39,7 +39,7 @@ class AreaDashboardTest extends OloTestCase
         parse_str(parse_url($achUrl, PHP_URL_QUERY), $achQuery);
         $this->assertEquals($filters + ['tab' => 'ach-ps'], $achQuery);
         $this->get($achUrl)->assertOk()->assertViewHas('activeTab', 'ach-ps')->assertSee('Perolehan PS harian')->assertSee('id="area-dashboard-ach-ps"', false)
-            ->assertDontSee('Rekap jenis pekerjaan')->assertDontSee('Distribusi Owner Group')->assertDontSee('Mapping Order Region');
+            ->assertDontSee('Rekap jenis pekerjaan')->assertDontSee('Distribusi Owner Group')->assertDontSee('Mapping Jenis Pekerjaan');
         $this->getJson(route('area.dashboard', ['tab' => 'forged']))->assertUnprocessable()->assertJsonValidationErrors('tab');
         $this->assertSame($before, WorkOrder::orderBy('id_work_orders')->get()->toArray());
         $this->actingAs($this->user())->get(route('area.dashboard', ['tab' => 'owner-group']))->assertForbidden();

@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Enums\Role;
-use App\Models\Branch;
 use App\Models\MappingOrder;
 use App\Models\WorkOrder;
 use Carbon\Carbon;
@@ -36,73 +35,25 @@ class AreaOpenTransactionsTest extends OloTestCase
         return new DOMXPath($dom);
     }
 
-    public function test_transaction_rows_reconcile_sections_regions_branches_and_all_types_without_mutation(): void
+    public function test_open_stuck_work_order_filter_remains_available_without_the_area_table(): void
     {
-        $other = Branch::create(['code' => 'OAT-OTHER', 'name' => 'Other Transaction Branch', 'region_id' => 2]);
-        $this->order('OPEN-NEW');
-        $this->order('OPEN-MOD', extra: ['jenis_pekerjaan' => ' modify ']);
-        $this->order('OPEN-DIS', extra: ['jenis_pekerjaan' => 'DISCONNECT', 'id_branches' => $other->getKey()]);
-        $this->order('OPEN-SUSP', extra: ['jenis_pekerjaan' => 'SUSPEND', 'id_branches' => null]);
-        $this->order('STUCK-RESUME', 'STUCK', ['jenis_pekerjaan' => 'RESUME']);
-        $this->order('STUCK-NONE', 'STUCK', ['jenis_pekerjaan' => null]);
-        $this->order('STUCK-BLANK', 'STUCK', ['jenis_pekerjaan' => ' ']);
+        $this->order('OPEN-UJI');
+        $this->order('STUCK-UJI', 'STUCK');
         $this->order('EXCLUDED-PS', 'PS');
-        $this->order('EXCLUDED-CANCEL', 'CANCLWORK');
-        $this->order('EXCLUDED-UNKNOWN', 'NOT-MAPPED');
-        $before = WorkOrder::orderBy('id_work_orders')->get()->map->getRawOriginal()->all();
-        $page = $this->actingAs($this->area)->get(route('area.dashboard'))->assertOk()->assertSee('OPEN &amp; STUCK per Jenis Pekerjaan', false)->assertDontSee('Perolehan PS harian');
-        $report = $page->viewData('mappingOrders')['transactions'];
-        $this->assertSame(7, $report['total']);
-        $this->assertSame(4, $report['sections']['OPEN']['total']);
-        $this->assertSame(3, $report['sections']['STUCK']['total']);
-        $this->assertSame(['NEW INSTALL', 'MODIFY', 'DISCONNECT', 'RESUME', 'SUSPEND', 'TANPA JENIS'], $report['columns']);
-        $this->assertSame(2, $report['totals']['TANPA JENIS']);
-        foreach ($report['sections'] as $section) {
-            $this->assertSame($section['total'], array_sum($section['counts']));
-            $this->assertSame($section['total'], array_sum(array_column($section['regions'], 'total')));
-            foreach ($section['regions'] as $region) {
-                $this->assertSame($region['total'], array_sum($region['counts']));
-                $this->assertSame($region['total'], array_sum(array_column($region['branches'], 'total')));
-            }
-        }
-        $this->assertSame(7, array_sum($report['totals']));
-        $this->assertSame($before, WorkOrder::orderBy('id_work_orders')->get()->map->getRawOriginal()->all());
-        $this->assertDatabaseCount('audit_logs', 0);
-    }
 
-    public function test_all_transaction_numbers_open_exact_lists_and_modals_with_filters_and_combined_grand_total(): void
-    {
-        $other = Branch::create(['code' => 'OAT-LINK', 'name' => 'Second Branch', 'region_id' => 2]);
-        $noRegion = Branch::create(['code' => 'OAT-NONE', 'name' => 'No Region']);
-        $this->order('OPEN-NEW');
-        $this->order('OPEN-MOD', extra: ['jenis_pekerjaan' => 'MODIFY']);
-        $this->order('STUCK-DIS', 'STUCK', ['jenis_pekerjaan' => 'DISCONNECT', 'id_branches' => $other->getKey()]);
-        $this->order('REGIONLESS', 'STUCK', ['id_branches' => $noRegion->getKey()]);
-        $this->order('UNASSIGNED', extra: ['id_branches' => null]);
-        $this->order('EXCLUDED-PS', 'PS');
-        $this->actingAs($this->area);
-        foreach ([[], ['region' => 1, 'branch' => $this->branch->getKey(), 'service' => 'METRO', 'jenis_pekerjaan' => 'MODIFY', 'month' => '2026-01']] as $filters) {
-            $page = $this->get(route('area.dashboard', $filters))->assertOk();
-            $report = $page->viewData('mappingOrders')['transactions'];
-            $this->assertSame($filters ? 1 : 5, $report['total']);
-            $this->assertSame($filters ? ['MODIFY'] : ['NEW INSTALL', 'MODIFY', 'DISCONNECT'], $report['columns']);
-            $xpath = $this->xpath($page->getContent());
-            foreach ($xpath->query('//table[contains(@class,"open-transaction-table")]//a[@data-dashboard-orders]') as $link) {
-                $url = $link->getAttribute('href');
-                $list = $this->get($url)->assertOk();
-                $expected = (int) str_replace(',', '', $link->textContent);
-                $this->assertSame($expected, $list->viewData('total'), $url);
-                $modal = $this->get($url.'&modal=1')->assertOk()->assertHeader('X-Dashboard-Fragment', 'orders');
-                $this->assertSame($expected, $modal->viewData('orders')->total());
+        foreach ([route('public.dashboard'), route('area.dashboard')] as $dashboard) {
+            if ($dashboard === route('area.dashboard')) {
+                $this->actingAs($this->area);
             }
-            foreach ($xpath->query('//table[contains(@class,"open-transaction-table")]//button[@data-region-toggle]') as $button) {
-                $this->assertSame(1, $xpath->query('//tbody[@id="'.$button->getAttribute('aria-controls').'" and @hidden]')->length);
-            }
+            $page = $this->get($dashboard)->assertOk()->assertSee('Mapping Jenis Pekerjaan')->assertSee('Mapping Aging Order')
+                ->assertDontSee('OPEN &amp; STUCK per Jenis Pekerjaan', false);
+            $this->assertArrayNotHasKey('transactions', $page->viewData('mappingOrders'));
         }
+
         $actor = $this->user(Role::BranchHd);
         $actor->branches()->attach($this->branch);
-        $this->actingAs($actor)->get(route('work-orders.index', ['jenis_pekerjaan' => 'all', 'mapping_order' => 'open_stuck']))->assertOk()->assertViewHas('total', 2)->assertSee('Mapping Order: OPEN &amp; STUCK', false);
-        $this->get(route('area.dashboard', ['tab' => 'ach-ps']))->assertForbidden();
+        $this->actingAs($actor)->get(route('work-orders.index', ['jenis_pekerjaan' => 'all', 'mapping_order' => 'open_stuck']))
+            ->assertOk()->assertViewHas('total', 2)->assertSee('OPEN-UJI')->assertSee('STUCK-UJI')->assertDontSee('EXCLUDED-PS');
         $this->getJson(route('work-orders.index', ['mapping_order' => 'open_stuck_unsafe']))->assertUnprocessable();
     }
 

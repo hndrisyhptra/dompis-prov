@@ -37,7 +37,7 @@ class AreaOpenProductsTest extends OloTestCase
 
         foreach ([$private, $public] as $page) {
             $page->assertSee('Mapping Order OPEN per Product Name / Layanan')->assertSee('Belum ditugaskan')
-                ->assertSee('Layanan belum terisi')->assertDontSee('Mapping Order Region');
+                ->assertSee('Layanan belum terisi')->assertDontSee('Mapping Jenis Pekerjaan');
         }
         $this->post('/logout')->assertRedirect();
 

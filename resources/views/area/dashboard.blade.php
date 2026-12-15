@@ -52,8 +52,14 @@
 </div>
 @endif
 @include('area.progress-matrix')
-@include('dashboard.mapping-orders', ['mappingScopeFilters' => $scopeFilters])
-@include('area.open-transactions')
+@include('dashboard.region-dimension-matrix', [
+    'report' => $mappingOrders['jobTypes'],
+    'matrixId' => 'mapping-job-types',
+    'tableClass' => 'job-type-mapping-table',
+    'title' => 'Mapping Jenis Pekerjaan',
+    'orderQualifier' => '',
+    'note' => 'Jenis pekerjaan mengikuti data BIMA. Semua kategori Mapping Order dalam filter aktif dihitung. Nilai kosong masuk kolom Tanpa jenis.',
+])
 @include('area.mapping-aging')
 @include('work-orders.order-month-summary', ['monthScopeFilters' => $scopeFilters])
 

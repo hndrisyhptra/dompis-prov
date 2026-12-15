@@ -55,7 +55,7 @@ class AreaOrderAgingTest extends OloTestCase
         $this->order('EXCLUDED-PS', 50, ['task_bima' => 'Aging PS']);
         DB::table('work_orders')->update(['umur_hari' => 999, 'kategori_umur' => '> 28 HARI']);
         $before = WorkOrder::orderBy('id_work_orders')->get()->map->getRawOriginal()->all();
-        $page = $this->actingAs($this->area)->get(route('area.dashboard'))->assertOk()->assertSee('Mapping Aging Order')->assertSee('OPEN &amp; STUCK per Jenis Pekerjaan', false)->assertDontSee('per Jenis Transaksi');
+        $page = $this->actingAs($this->area)->get(route('area.dashboard'))->assertOk()->assertSee('Mapping Aging Order')->assertDontSee('OPEN &amp; STUCK per Jenis Pekerjaan', false)->assertDontSee('per Jenis Transaksi');
         $report = $page->viewData('mappingOrders')['aging'];
         $this->assertSame('2026-10-27', $report['date']);
         $this->assertSame(9, $report['total']);

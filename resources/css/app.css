@@ -663,9 +663,6 @@ a.kpi-link:hover { border-color:var(--primary); text-decoration:none; }
 .mapping-order-table .mapping-order-focus { background:var(--soft); }
 .mapping-order-table .mapping-order-focus a { font-weight:600; }
 
-.open-transaction-table { table-layout:fixed; min-width:650px; }
-.open-transaction-table .branch-sticky { width:30%; }
-.open-transaction-table .transaction-category th,.open-transaction-table .transaction-category td { background:var(--soft); color:var(--text); font-weight:650; border-top:1px solid var(--border); }
 .area-dashboard-tabs { flex-wrap:wrap; }
 
 .ps-branch-daily-matrix { width:max-content; min-width:100%; }

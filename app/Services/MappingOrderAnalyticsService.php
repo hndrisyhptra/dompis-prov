@@ -116,12 +116,7 @@ class MappingOrderAnalyticsService
         $zero = array_fill_keys([...self::CATEGORIES, 'unmapped'], 0);
         $rows = [];
         $totals = $zero;
-        $transactionColumns = $jobType === 'all' ? ['NEW INSTALL', 'MODIFY', 'DISCONNECT'] : [strtoupper(trim($jobType, ' '))];
-        $transactions = [];
-        foreach (['OPEN', 'STUCK'] as $category) {
-            $transactions[$category] = ['filters' => ['mapping_order' => $category], 'counts' => [], 'total' => 0, 'regions' => []];
-        }
-        $transactionTotals = [];
+        $jobTypes = ['counts' => [], 'total' => 0, 'regions' => []];
         $agingZero = array_fill_keys(array_keys(OrderAging::LABELS), 0);
         $aging = ['counts' => $agingZero, 'total' => 0, 'regions' => []];
         foreach ($aggregates as $aggregate) {
@@ -137,6 +132,9 @@ class MappingOrderAnalyticsService
             $rows[$key]['counts'][$group] += $count;
             $rows[$key]['total'] += $count;
             $totals[$group] += $count;
+            if ($area) {
+                $this->addJobTypeCount($jobTypes, $aggregate->job_type, $count, $key, $name, $selection, $aggregate->id_branches, $branch);
+            }
             if ($area && $group === 'OPEN') {
                 $bucket = $aggregate->aging_bucket;
                 $aging['counts'][$bucket] += $count;
@@ -149,26 +147,6 @@ class MappingOrderAnalyticsService
                     'filters' => ['branch' => $aggregate->id_branches, 'unassigned' => $aggregate->id_branches === null ? 1 : null], 'counts' => $agingZero, 'total' => 0];
                 $aging['regions'][$key]['branches'][$branchKey]['counts'][$bucket] += $count;
                 $aging['regions'][$key]['branches'][$branchKey]['total'] += $count;
-            }
-            if ($area && isset($transactions[$group])) {
-                $type = $aggregate->job_type;
-                if (! in_array($type, $transactionColumns, true)) {
-                    $transactionColumns[] = $type;
-                }
-                $transactionTotals[$type] = ($transactionTotals[$type] ?? 0) + $count;
-                $section = &$transactions[$group];
-                $section['counts'][$type] = ($section['counts'][$type] ?? 0) + $count;
-                $section['total'] += $count;
-                $section['regions'][$key] ??= ['name' => $name, 'filters' => $selection, 'counts' => [], 'total' => 0, 'branches' => []];
-                $region = &$section['regions'][$key];
-                $region['counts'][$type] = ($region['counts'][$type] ?? 0) + $count;
-                $region['total'] += $count;
-                $branchKey = $aggregate->id_branches ?? 'unassigned';
-                $region['branches'][$branchKey] ??= ['name' => $branch?->name ?? 'Belum ditugaskan',
-                    'filters' => ['branch' => $aggregate->id_branches, 'unassigned' => $aggregate->id_branches === null ? 1 : null], 'counts' => [], 'total' => 0];
-                $region['branches'][$branchKey]['counts'][$type] = ($region['branches'][$branchKey]['counts'][$type] ?? 0) + $count;
-                $region['branches'][$branchKey]['total'] += $count;
-                unset($section, $region);
             }
             if (! $area) {
                 $stoKey = 'sto:'.$aggregate->sto_key;
@@ -184,26 +162,6 @@ class MappingOrderAnalyticsService
             uasort($row['children'], fn ($a, $b) => strnatcasecmp($a['name'], $b['name']) ?: strcmp($a['name'], $b['name']));
         }
         unset($row);
-        if ($jobType === 'all') {
-            $extraTypes = array_diff($transactionColumns, ['NEW INSTALL', 'MODIFY', 'DISCONNECT']);
-            natcasesort($extraTypes);
-            $transactionColumns = ['NEW INSTALL', 'MODIFY', 'DISCONNECT', ...$extraTypes];
-        }
-        $typeZero = array_fill_keys($transactionColumns, 0);
-        foreach ($transactions as &$section) {
-            $section['counts'] = array_replace($typeZero, $section['counts']);
-            uasort($section['regions'], fn ($a, $b) => strnatcasecmp($a['name'], $b['name']));
-            foreach ($section['regions'] as &$region) {
-                $region['counts'] = array_replace($typeZero, $region['counts']);
-                uasort($region['branches'], fn ($a, $b) => strnatcasecmp($a['name'], $b['name']));
-                foreach ($region['branches'] as &$branchRow) {
-                    $branchRow['counts'] = array_replace($typeZero, $branchRow['counts']);
-                }
-                unset($branchRow);
-            }
-            unset($region);
-        }
-        unset($section);
         uasort($aging['regions'], fn ($a, $b) => strnatcasecmp($a['name'], $b['name']));
         foreach ($aging['regions'] as &$region) {
             uasort($region['branches'], fn ($a, $b) => strnatcasecmp($a['name'], $b['name']));
@@ -213,9 +171,46 @@ class MappingOrderAnalyticsService
         $aging['date'] = $area ? $agingDate->toDateString() : null;
 
         return ['area' => $area, 'rows' => $rows, 'totals' => $totals, 'total' => array_sum($totals),
+            'jobTypes' => $area ? $this->jobTypeMatrix($jobTypes, $jobType) : null,
             'aging' => $area ? $aging : null,
-            'transactions' => $area ? ['sections' => $transactions, 'columns' => $transactionColumns, 'totals' => array_replace($typeZero, $transactionTotals), 'total' => array_sum($transactionTotals)] : null,
             'columns' => [...self::CATEGORIES, ...($totals['unmapped'] ? ['unmapped'] : [])]];
+    }
+
+    private function addJobTypeCount(array &$report, string $type, int $count, int|string $regionKey, string $regionName, array $regionFilters, ?int $branchId, ?Branch $branch): void
+    {
+        $report['regions'][$regionKey] ??= ['name' => $regionName, 'filters' => $regionFilters, 'counts' => [], 'total' => 0, 'branches' => []];
+        $region = &$report['regions'][$regionKey];
+        $branchKey = $branchId ?? 'unassigned';
+        $region['branches'][$branchKey] ??= ['name' => $branch?->name ?? 'Belum ditugaskan',
+            'filters' => ['branch' => $branchId, 'unassigned' => $branchId === null ? 1 : null], 'counts' => [], 'total' => 0];
+
+        $report['counts'][$type] = ($report['counts'][$type] ?? 0) + $count;
+        $report['total'] += $count;
+        $region['counts'][$type] = ($region['counts'][$type] ?? 0) + $count;
+        $region['total'] += $count;
+        $region['branches'][$branchKey]['counts'][$type] = ($region['branches'][$branchKey]['counts'][$type] ?? 0) + $count;
+        $region['branches'][$branchKey]['total'] += $count;
+    }
+
+    private function jobTypeMatrix(array $report, string $jobType): array
+    {
+        $default = $jobType === 'all' ? ['NEW INSTALL', 'MODIFY', 'DISCONNECT'] : [strtoupper(trim($jobType, ' '))];
+        $extra = array_diff(array_keys($report['counts']), $default);
+        natcasesort($extra);
+        $labels = ['NEW INSTALL' => 'New Install', 'MODIFY' => 'Modify', 'DISCONNECT' => 'Disconnect',
+            'SUSPEND' => 'Suspend', 'RESUME' => 'Resume', 'TANPA JENIS' => 'Tanpa jenis'];
+        $columns = [];
+        foreach (array_merge($default, $extra) as $type) {
+            $columns[$type] = ['name' => $labels[$type] ?? $type, 'filters' => ['jenis_pekerjaan' => $type]];
+        }
+        uasort($report['regions'], fn ($a, $b) => strnatcasecmp($a['name'], $b['name']));
+        foreach ($report['regions'] as &$region) {
+            uasort($region['branches'], fn ($a, $b) => strnatcasecmp($a['name'], $b['name']));
+        }
+        unset($region);
+
+        return ['columns' => $columns, 'regions' => $report['regions'],
+            'totals' => array_replace(array_fill_keys(array_keys($columns), 0), $report['counts']), 'total' => $report['total']];
     }
 
     private static function categoryExpression(Builder $query): string

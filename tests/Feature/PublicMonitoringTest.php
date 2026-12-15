@@ -32,8 +32,8 @@ class PublicMonitoringTest extends OloTestCase
         $home = $this->get('/')->assertOk()->assertSeeInOrder(['Dashboard Area', 'Monitoring Prioritas', 'Work Orders'])
             ->assertSee('Login')->assertDontSee('Sync Center')->assertDontSee('List Order Prioritas')
             ->assertViewHas('summary', fn ($counts) => $counts['total'] === 3)
-            ->assertSee('Progress Region &amp; Branch', false)->assertSee('Mapping Order Region')
-            ->assertSee('Mapping Aging Order')->assertSee('OPEN &amp; STUCK per Jenis Pekerjaan', false)
+            ->assertSee('Progress Region &amp; Branch', false)->assertSee('Mapping Jenis Pekerjaan')
+            ->assertSee('Mapping Aging Order')->assertDontSee('OPEN &amp; STUCK per Jenis Pekerjaan', false)
             ->assertSee('Penyelesaian berdasarkan bulan order')
             ->assertSee('id="dashboard-order-dialog"', false);
         $this->get(route('public.dashboard', ['tab' => 'owner-group']))->assertOk()->assertSee('Distribusi Owner Group');

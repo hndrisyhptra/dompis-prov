@@ -36,7 +36,7 @@ class DashboardMappingOrderTest extends OloTestCase
         $dom = new DOMDocument;
         @$dom->loadHTML('<?xml encoding="UTF-8">'.$html);
 
-        return (new DOMXPath($dom))->query('//table[contains(@class,"mapping-order-table")]//a[@data-dashboard-orders]');
+        return (new DOMXPath($dom))->query('//table[contains(@class,"mapping-order-table") or contains(@class,"job-type-mapping-table")]//a[@data-dashboard-orders]');
     }
 
     public function test_region_mapping_is_independent_of_ps_kpi_and_keeps_unknown_unassigned_and_regionless_orders(): void
@@ -46,15 +46,22 @@ class DashboardMappingOrderTest extends OloTestCase
         $this->order('MAPPING-PS', 'PS'); // Mapping PS, but Branch has not closed and BIMA is not eligible.
         MappingOrder::create(['status_order' => 'Approval E2E Testing Manual-COMPLETE', 'mapping_order' => 'OPEN']);
         $this->order('ACTUAL-PS', extra: ['task_bima' => 'Approval E2E Testing Manual', 'status_bima' => 'COMPLETE', 'progress_category' => 'CLOSE']);
-        $this->order('CANCEL', 'CANCLWORK', ['id_branches' => $other->getKey(), 'progress_category' => 'CANCEL']);
-        $this->order('STUCK', 'STUCK', ['id_branches' => $other->getKey()]);
-        $this->order('UNASSIGNED', null, ['id_branches' => null]);
-        $invalid = $this->order('UNKNOWN-CATEGORY', extra: ['id_branches' => $regionless->getKey()]);
+        $this->order('CANCEL', 'CANCLWORK', ['id_branches' => $other->getKey(), 'progress_category' => 'CANCEL', 'jenis_pekerjaan' => ' disconnect ']);
+        $this->order('STUCK', 'STUCK', ['id_branches' => $other->getKey(), 'jenis_pekerjaan' => 'MODIFY']);
+        $this->order('UNASSIGNED', null, ['id_branches' => null, 'jenis_pekerjaan' => null]);
+        $invalid = $this->order('UNKNOWN-CATEGORY', extra: ['id_branches' => $regionless->getKey(), 'jenis_pekerjaan' => 'SUSPEND']);
         DB::table('work_orders')->where('id_work_orders', $invalid->getKey())->update(['mapping_order' => 'ps']);
         $before = WorkOrder::orderBy('id_work_orders')->get()->map->getRawOriginal()->all();
-        $page = $this->actingAs($this->area)->get(route('area.dashboard'))->assertOk()->assertSee('Mapping Order Region')->assertSee('Tanpa Region')->assertSee('Belum dipetakan');
+        $public = $this->get(route('public.dashboard'))->assertOk()->assertSee('Mapping Jenis Pekerjaan');
+        $page = $this->actingAs($this->area)->get(route('area.dashboard'))->assertOk()->assertSee('Mapping Jenis Pekerjaan')->assertSee('Tanpa Region')->assertSee('Belum ditugaskan');
         $report = $page->viewData('mappingOrders');
         $this->assertSame(6, $report['total']);
+        $matrix = $report['jobTypes'];
+        $this->assertSame($matrix, $public->viewData('mappingOrders')['jobTypes']);
+        $this->assertSame(['NEW INSTALL', 'MODIFY', 'DISCONNECT', 'SUSPEND', 'TANPA JENIS'], array_keys($matrix['columns']));
+        $this->assertSame(['NEW INSTALL' => 2, 'MODIFY' => 1, 'DISCONNECT' => 1, 'SUSPEND' => 1, 'TANPA JENIS' => 1], $matrix['totals']);
+        $this->assertSame(1, $matrix['regions'][2]['branches'][$other->getKey()]['counts']['DISCONNECT']);
+        $this->assertSame(1, $matrix['regions']['unassigned']['branches']['unassigned']['counts']['TANPA JENIS']);
         $this->assertSame(['PS' => 1, 'CANCLWORK' => 1, 'OPEN' => 1, 'STUCK' => 1, 'unmapped' => 2], $report['totals']);
         $this->assertSame(1, $page->viewData('summary')['ps_total']);
         $this->assertSame(2, $report['rows'][1]['total']);
@@ -81,10 +88,12 @@ class DashboardMappingOrderTest extends OloTestCase
         $page = $this->get(route('area.dashboard', $filters))->assertOk();
         $this->assertSame(1, $page->viewData('mappingOrders')['total']);
         $this->assertSame(1, $page->viewData('mappingOrders')['totals']['STUCK']);
+        $this->assertSame(['NEW INSTALL'], array_keys($page->viewData('mappingOrders')['jobTypes']['columns']));
+        $this->assertSame(['NEW INSTALL' => 1], $page->viewData('mappingOrders')['jobTypes']['totals']);
         // Month selects the PS chart, not a hidden date limit on this cumulative table.
-        $this->get(route('area.dashboard', $filters + ['tab' => 'owner-group']))->assertOk()->assertViewHas('mappingOrders', null)->assertDontSee('Mapping Order Region');
+        $this->get(route('area.dashboard', $filters + ['tab' => 'owner-group']))->assertOk()->assertViewHas('mappingOrders', null)->assertDontSee('Mapping Jenis Pekerjaan');
         foreach ([Role::SuperAdmin, Role::AreaCoordinator, Role::AreaAdmin, Role::AreaHd] as $role) {
-            $this->actingAs($this->user($role))->get(route('area.dashboard'))->assertOk()->assertSee('Mapping Order Region');
+            $this->actingAs($this->user($role))->get(route('area.dashboard'))->assertOk()->assertSee('Mapping Jenis Pekerjaan');
         }
         $this->actingAs($this->user(Role::BranchAdmin))->get(route('area.dashboard'))->assertForbidden();
     }
@@ -130,12 +139,14 @@ class DashboardMappingOrderTest extends OloTestCase
         $this->order('OPEN-B', 'OPEN', ['id_branches' => $other->getKey()]);
         $this->order('MISSING-STO', null, ['sto' => null]);
         $this->order('NO-REGION', 'PS', ['id_branches' => $noRegion->getKey()]);
-        $this->order('UNASSIGNED', 'CANCLWORK', ['id_branches' => null]);
+        $this->order('UNASSIGNED', 'CANCLWORK', ['id_branches' => null, 'jenis_pekerjaan' => ' ']);
         $actor = $this->user(Role::BranchHd);
         $actor->branches()->attach([$this->branch->getKey(), $other->getKey()]);
         foreach ([[$this->area, 'area.dashboard'], [$actor, 'branch.dashboard']] as [$user, $route]) {
             $page = $this->actingAs($user)->get(route($route))->assertOk();
-            foreach ($this->mappingLinks($page->getContent()) as $link) {
+            $links = $this->mappingLinks($page->getContent());
+            $this->assertNotEmpty(iterator_to_array($links));
+            foreach ($links as $link) {
                 $url = $link->getAttribute('href');
                 $list = $this->get($url)->assertOk();
                 $this->assertSame((int) str_replace(',', '', $link->textContent), $list->viewData('total'), $url);
