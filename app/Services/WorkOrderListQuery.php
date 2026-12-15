@@ -16,8 +16,14 @@ class WorkOrderListQuery
     public function query(User $user, array $filters): Builder
     {
         $query = $this->scope->orders($user, $filters)
-            ->when($filters['q'] ?? null, fn ($q, $value) => $q->where(fn ($q) => $q->where('no_tq_sc_id', 'like', '%'.$value.'%')->orWhere('sid', 'like', '%'.$value.'%')->orWhere('nama_olo', 'like', '%'.$value.'%')))
-            ->when($filters['status'] ?? null, fn ($q, $value) => $q->where(ProgressCategory::tryFrom($value) ? 'progress_category' : 'operational_status', $value));
+            ->when($filters['q'] ?? null, fn ($q, $value) => $q->where(fn ($q) => $q->where('no_tq_sc_id', 'like', '%'.$value.'%')->orWhere('sid', 'like', '%'.$value.'%')->orWhere('nama_olo', 'like', '%'.$value.'%')));
+
+        return $this->applyFilters($query, $filters);
+    }
+
+    public function applyFilters(Builder $query, array $filters): Builder
+    {
+        $query->when($filters['status'] ?? null, fn ($q, $value) => $q->where(ProgressCategory::tryFrom($value) ? 'progress_category' : 'operational_status', $value));
         if (! empty($filters['bucket'])) {
             ProgressSummary::filter($query, $filters['bucket']);
         }

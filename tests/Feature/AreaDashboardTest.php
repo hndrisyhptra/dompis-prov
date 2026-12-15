@@ -23,7 +23,7 @@ class AreaDashboardTest extends OloTestCase
         $page = $this->get(route('area.dashboard', $filters + ['tab' => 'owner-group']))->assertOk()->assertViewHas('activeTab', 'owner-group')
             ->assertSee('Distribusi Owner Group')->assertSee('id="area-dashboard-owner-group"', false)
             ->assertDontSee('Rekap jenis pekerjaan')->assertDontSee('Perolehan PS harian');
-        $this->assertSame(1, $page->viewData('ownerGroups')['total']);
+        $this->assertSame(0, $page->viewData('ownerGroups')['total']);
         $dom = new DOMDocument;
         @$dom->loadHTML($page->getContent());
         $xpath = new DOMXPath($dom);
@@ -73,7 +73,7 @@ class AreaDashboardTest extends OloTestCase
     public function test_only_four_area_roles_have_dashboard_and_the_correct_home_after_login(): void
     {
         $this->get(route('area.dashboard'))->assertRedirect('/login');
-        $this->get('/')->assertRedirect('/login');
+        $this->get('/')->assertOk()->assertViewIs('area.dashboard');
         foreach ([Role::SuperAdmin, Role::AreaCoordinator, Role::AreaAdmin, Role::AreaHd] as $role) {
             $user = $this->user($role);
             $this->post('/login', ['email' => $user->email, 'password' => 'password'])->assertRedirect(route('area.dashboard'));

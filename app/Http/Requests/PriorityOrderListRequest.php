@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests;
 
-use App\Models\MappingOwnergrup;
+use App\Models\OwnerGroup;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -15,16 +15,21 @@ class PriorityOrderListRequest extends FormRequest
 
     public function rules(): array
     {
+        return self::filterRules($this->user()->role->areaScope(), $this->routeIs('priorities.monitoring'));
+    }
+
+    public static function filterRules(bool $area, bool $monitoring): array
+    {
         return ['q' => 'nullable|string|max:191', 'branch' => 'nullable|integer',
             'unassigned' => 'nullable|boolean|prohibits:branch',
-            'source' => ['nullable', Rule::in($this->user()->role->areaScope() ? ['area'] : ['all', 'area', 'branch'])],
+            'source' => ['nullable', Rule::in($area ? ['area'] : ['all', 'area', 'branch'])],
             'state' => ['nullable', Rule::in(['all', 'outstanding', 'issues', 'waiting_bima', 'closed'])],
             'sort' => ['nullable', Rule::in(['selected', 'age', 'updated'])],
-            'owner_group' => ['nullable', Rule::in([...MappingOwnergrup::GROUPS, 'unmapped'])],
+            'owner_group' => ['bail', 'nullable', 'string', 'max:80', OwnerGroup::validateFilter(...)],
             'bima_status' => 'nullable|string|max:255', 'bima_task' => 'nullable|string|max:255',
             'bima_status_missing' => 'nullable|boolean|prohibits:bima_status',
             'bima_task_missing' => 'nullable|boolean|prohibits:bima_task']
-            + ($this->routeIs('priorities.monitoring') ? ['tab' => ['nullable', Rule::in(['branch', 'owner-group', 'issues'])]] : []);
+            + ($monitoring ? ['tab' => ['nullable', Rule::in(['branch', 'owner-group', 'issues'])]] : []);
     }
 
     public function messages(): array

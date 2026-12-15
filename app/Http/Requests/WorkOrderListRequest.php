@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests;
 
-use App\Models\MappingOwnergrup;
+use App\Models\OwnerGroup;
 use App\Services\MappingOrderAnalyticsService;
 use App\Support\OrderAging;
 use App\Support\ProgressSummary;
@@ -18,10 +18,15 @@ class WorkOrderListRequest extends FormRequest
 
     public function rules(): array
     {
+        return self::filterRules();
+    }
+
+    public static function filterRules(): array
+    {
         return ['q' => 'nullable|string|max:191', 'jenis_pekerjaan' => 'nullable|string|max:80', 'status' => 'nullable|string|max:80', 'branch' => 'nullable|integer',
             'region' => 'nullable|integer|exists:regions,id_regions', 'service' => 'nullable|string|max:255',
             'order_month' => 'nullable|date_format:Y-m|after_or_equal:2000-01|before_or_equal:2100-12',
-            'owner_group' => ['nullable', Rule::in([...MappingOwnergrup::GROUPS, 'unmapped'])],
+            'owner_group' => ['bail', 'nullable', 'string', 'max:80', OwnerGroup::validateFilter(...)],
             'mapping_order' => ['nullable', Rule::in([...MappingOrderAnalyticsService::CATEGORIES, 'unmapped', 'open_stuck'])],
             'sto' => 'nullable|string|max:255', 'sto_missing' => 'nullable|boolean|prohibits:sto',
             'aging_bucket' => ['nullable', 'required_with:aging_on', Rule::in(array_keys(OrderAging::LABELS))],

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Branch;
 use App\Models\MappingOwnergrup;
+use App\Models\OwnerGroup;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
@@ -11,7 +12,7 @@ class OwnerGroupAnalyticsService
 {
     public static function filter(Builder $query, ?string $group): Builder
     {
-        if (! $group) {
+        if ($group === null || $group === '') {
             return $query;
         }
         self::joinMapping($query, 'owner_group_filter')->select('work_orders.*');
@@ -26,7 +27,8 @@ class OwnerGroupAnalyticsService
         $aggregates = self::joinMapping(clone $base, 'owner_mapping')->select(['work_orders.id_branches', 'owner_mapping.kelompok_ownergrup'])
             ->selectRaw('COUNT(*) as order_count')->groupBy('work_orders.id_branches', 'owner_mapping.kelompok_ownergrup')->toBase()->get();
         $branches = Branch::withTrashed()->with(['region' => fn ($q) => $q->withTrashed()])->whereIn('id_branches', $aggregates->pluck('id_branches')->filter()->unique())->get()->keyBy('id_branches');
-        $zero = array_fill_keys([...MappingOwnergrup::GROUPS, 'unmapped'], 0);
+        $groups = OwnerGroup::names();
+        $zero = array_fill_keys([...$groups, 'unmapped'], 0);
         $rows = [];
         $totals = $zero;
         foreach ($aggregates as $aggregate) {
@@ -53,16 +55,18 @@ class OwnerGroupAnalyticsService
         }
         uasort($regions, fn ($a, $b) => strnatcasecmp($a['name'], $b['name']));
 
-        return ['groups' => MappingOwnergrup::GROUPS, 'rows' => array_values($rows), 'regions' => $regions, 'totals' => $totals,
-            'total' => array_sum($totals), 'has_mapping' => MappingOwnergrup::where('active', true)->whereIn('kelompok_ownergrup', MappingOwnergrup::GROUPS)->exists()];
+        return ['groups' => $groups, 'rows' => array_values($rows), 'regions' => $regions, 'totals' => $totals,
+            'total' => array_sum($totals), 'has_mapping' => MappingOwnergrup::where('active', true)->exists()];
     }
 
     public static function joinMapping(Builder $query, string $alias): Builder
     {
-        return $query->leftJoin('mapping_ownergrup as '.$alias, function ($join) use ($alias) {
-            self::matchOwner($join, $alias.'.owner_grup');
-            $join->where($alias.'.active', true)->whereIn($alias.'.kelompok_ownergrup', MappingOwnergrup::GROUPS);
-        });
+        $mappings = $query->getConnection()->table('mapping_ownergrup as mapping')
+            ->join('owner_groups as owner_group', 'owner_group.name', '=', 'mapping.kelompok_ownergrup')
+            ->where('mapping.active', true)
+            ->select('mapping.owner_grup', 'owner_group.name as kelompok_ownergrup');
+
+        return $query->leftJoinSub($mappings, $alias, fn ($join) => self::matchOwner($join, $alias.'.owner_grup'));
     }
 
     private static function matchOwner(QueryBuilder $query, string $column): void

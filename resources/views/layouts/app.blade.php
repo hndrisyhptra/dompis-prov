@@ -3,12 +3,14 @@
 <head>
     <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark"><meta name="csrf-token" content="{{ csrf_token() }}">
+    @if(request()->routeIs('public.*'))<meta name="robots" content="noindex">@endif
     <title>@yield('title', 'Monitoring') · Wibsy Area Jawa Bali</title>
     <script>try{document.documentElement.classList.toggle('dark',(localStorage.getItem('olo-theme')|| (matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'))==='dark')}catch(e){}</script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body>
-@auth
+@php($showWorkspace = auth()->check() && ! request()->routeIs('public.*'))
+@if($showWorkspace)
     <div class="mobile-bar"><button class="button secondary" id="menu-toggle" aria-controls="sidebar" aria-expanded="false">Menu</button><div><strong>Wibsy</strong><div class="small muted">Area Jawa Bali</div></div></div>
     <button class="drawer-backdrop" aria-label="Tutup menu" hidden></button>
     <aside class="sidebar" id="sidebar">
@@ -42,7 +44,7 @@
             <details class="nav-master" @if(request()->routeIs('master-data.*')) open @endif>
                 <summary class="nav-link {{ request()->routeIs('master-data.*') ? 'active' : '' }}"><x-icon name="branches"/><span class="nav-master-label">Master Data</span><span class="nav-master-chevron" aria-hidden="true">⌄</span></summary>
                 <div class="nav-submenu" aria-label="Submenu Master Data">
-                    @foreach(['regions'=>'Region', 'branches'=>'Branch', 'service-areas'=>'Service Area', 'mapping-orders'=>'Mapping Order', 'mapping-owner-groups'=>'Mapping Owner Grup'] as $submenu => $label)
+                    @foreach(['regions'=>'Region', 'branches'=>'Branch', 'service-areas'=>'Service Area', 'mapping-orders'=>'Mapping Order', 'mapping-owner-groups'=>'Mapping Owner Grup', 'owner-groups'=>'Manage Owner Grup'] as $submenu => $label)
                         <a class="nav-sublink {{ request()->route('masterType') === $submenu ? 'active' : '' }}" href="{{ route('master-data.index', $submenu) }}" @if(request()->route('masterType') === $submenu) aria-current="page" @endif>{{ $label }}</a>
                     @endforeach
                 </div>
@@ -54,16 +56,18 @@
         </nav>
         <div class="sidebar-foot"><div class="small muted">{{ auth()->user()->role->areaScope() ? 'Operasional Area' : 'Ruang kerja Branch' }}</div><strong>{{ auth()->user()->name }}</strong><div class="small muted">{{ str_replace('_', ' ', auth()->user()->role->value) }}</div></div>
     </aside>
-@endauth
-<main class="{{ auth()->check() ? 'main' : 'guest-main' }}">
-    @auth<div class="topbar"><span>{{ auth()->user()->role->areaScope() ? 'Operasional Area' : 'Operasional Branch' }} <span class="muted">/ @yield('title', 'Monitoring')</span></span><div class="topbar-actions"><span class="small muted topbar-date">{{ now()->timezone('Asia/Jakarta')->translatedFormat('d M Y') }} · WIB</span><button type="button" class="button secondary icon-button" data-theme-toggle aria-label="Aktifkan mode gelap" title="Aktifkan mode gelap"><span class="theme-moon"><x-icon name="moon"/></span><span class="theme-sun"><x-icon name="sun"/></span></button><a class="button secondary logout-trigger" href="{{ route('logout.confirm') }}" data-logout-open aria-haspopup="dialog" aria-controls="logout-confirmation" title="Logout"><x-icon name="log-out"/><span>Logout</span></a></div></div>@endauth
+@endif
+@yield('public-navigation')
+<main class="{{ $showWorkspace || request()->routeIs('public.*') ? 'main' : 'guest-main' }}">
+    @if($showWorkspace)<div class="topbar"><span>{{ auth()->user()->role->areaScope() ? 'Operasional Area' : 'Operasional Branch' }} <span class="muted">/ @yield('title', 'Monitoring')</span></span><div class="topbar-actions"><span class="small muted topbar-date">{{ now()->timezone('Asia/Jakarta')->translatedFormat('d M Y') }} · WIB</span><button type="button" class="button secondary icon-button" data-theme-toggle aria-label="Aktifkan mode gelap" title="Aktifkan mode gelap"><span class="theme-moon"><x-icon name="moon"/></span><span class="theme-sun"><x-icon name="sun"/></span></button><a class="button secondary logout-trigger" href="{{ route('logout.confirm') }}" data-logout-open aria-haspopup="dialog" aria-controls="logout-confirmation" title="Logout"><x-icon name="log-out"/><span>Logout</span></a></div></div>@endif
+    @yield('public-topbar')
     <div class="page">
         @if(session('status'))<div class="notice success" role="status">{{ session('status') }}</div>@endif
         @if($errors->any())<div class="notice danger" role="alert"><strong>Periksa kembali input.</strong><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
         @yield('content')
     </div>
 </main>
-@auth
+@if($showWorkspace)
 <dialog id="logout-confirmation" class="logout-dialog" aria-labelledby="logout-title" aria-describedby="logout-description">
     <div class="logout-dialog-heading"><x-icon name="log-out"/><h2 id="logout-title">Konfirmasi Logout</h2></div>
     <p id="logout-description" class="muted">Apakah Anda yakin ingin Logout?</p>
@@ -78,6 +82,6 @@
     <p class="small muted" data-confirm-context></p>
     <div class="logout-dialog-actions"><button class="button secondary" type="button" data-confirm-no autofocus>Tidak</button><button class="button primary" type="button" data-confirm-yes>Ya, Simpan</button></div>
 </dialog>
-@endauth
+@endif
 </body>
 </html>

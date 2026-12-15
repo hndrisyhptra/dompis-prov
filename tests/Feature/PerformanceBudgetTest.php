@@ -36,7 +36,8 @@ class PerformanceBudgetTest extends OloTestCase
                 }
                 $page->assertOk()->assertSee('Update Progress')->assertSee('Lepas Prioritas Area');
                 $this->assertCount(min(25, $size), $page->viewData('orders'));
-                $this->assertLessThanOrEqual(7, count($queries));
+                // The priority filter reads the live Owner Group catalog once per page.
+                $this->assertLessThanOrEqual($route === 'priorities.index' ? 8 : 7, count($queries));
                 $results[$size][$route] = count($queries);
             }
         }
@@ -107,7 +108,7 @@ class PerformanceBudgetTest extends OloTestCase
                     $this->assertCount(min(25, count($ids) - ($number - 1) * 25), $orders);
                     $this->assertSame([], array_diff($orders->modelKeys(), $ids));
                     $this->assertSame(array_map('count', array_intersect_key($actorExpected, array_flip(['all', 'outstanding', 'issues', 'waiting_bima']))), $page->viewData('summary'));
-                    $this->assertLessThanOrEqual(8, count($queries), $state);
+                    $this->assertLessThanOrEqual(9, count($queries), $state);
                 }
             }
             $this->get(route('priorities.index', ['q' => 'ABSENT-PAGING', 'state' => 'closed']))

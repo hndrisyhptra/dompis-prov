@@ -6,6 +6,7 @@ use App\Models\Branch;
 use App\Models\User;
 use App\Support\ProgressSummary;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 
 class AreaAnalyticsService
 {
@@ -13,12 +14,16 @@ class AreaAnalyticsService
 
     public function summary(User $user, array $filters): array
     {
+        return $this->summarize($this->scope->orders($user, $filters + ['jenis_pekerjaan' => 'all']), $filters);
+    }
+
+    public function summarize(Builder $base, array $filters): array
+    {
         $today = CarbonImmutable::now('Asia/Jakarta')->startOfDay();
         $month = CarbonImmutable::createFromFormat('!Y-m', $filters['month'] ?? $today->format('Y-m'), 'Asia/Jakarta');
         $tab = $filters['tab'] ?? 'progress';
         $progress = $tab === 'progress';
         $achPs = $tab === 'ach-ps';
-        $base = $this->scope->orders($user, $filters + ['jenis_pekerjaan' => 'all']);
         $zero = array_fill_keys(array_keys(ProgressSummary::LABELS), 0);
         $summary = array_fill_keys(['total', 'ps_total', 'ps_today', 'incoming_today', 'outstanding', 'open_issues', 'waiting_bima', 'missing_ps_date', 'future_ps_date', 'unmapped', 'unupdated', 'closed_by_branch'], 0);
         $rows = [];
@@ -109,10 +114,15 @@ class AreaAnalyticsService
             }
         }
 
+        $ownerGroupFilters = ['mapping_order' => 'OPEN'];
+        $ownerGroups = $tab === 'owner-group' ? app(OwnerGroupAnalyticsService::class)->summary(
+            MappingOrderAnalyticsService::applyDetailFilters(clone $base, $ownerGroupFilters)
+        ) : null;
+
         return ['mappingOrders' => $progress ? app(MappingOrderAnalyticsService::class)->summary($base, true, $filters['jenis_pekerjaan'] ?? 'all', $branches) : null,
             'psDailyTable' => $achPs ? app(DailyPsTableService::class)->build($dailyAggregates, $branches, $month, $today, ($filters['ps_view'] ?? 'recent') === 'month') : null,
             'orderMonths' => $progress ? app(OrderMonthAnalyticsService::class)->summary($base) : null,
-            'ownerGroups' => $tab === 'owner-group' ? app(OwnerGroupAnalyticsService::class)->summary($base) : null,
+            'ownerGroups' => $ownerGroups, 'ownerGroupFilters' => $ownerGroupFilters,
             'today' => $today, 'month' => $month, 'summary' => $summary, 'groups' => $groups, 'grand' => $grand,
             'branch_count' => count(array_filter($rows, fn ($row) => $row['branch_id'] !== null)),
             'series' => array_values($series), 'chart_max' => max([1, ...array_column($series, 'count')]), 'month_ps' => $achPs ? array_sum(array_column($series, 'count')) : null,

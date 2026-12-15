@@ -11,6 +11,7 @@ use App\Http\Controllers\MaterialReportController;
 use App\Http\Controllers\OrderExportController;
 use App\Http\Controllers\PriorityBulkController;
 use App\Http\Controllers\PriorityOrderController;
+use App\Http\Controllers\PublicMonitoringController;
 use App\Http\Controllers\RevenueOverviewController;
 use App\Http\Controllers\SyncController;
 use App\Http\Controllers\TelegramMaterialWebhookController;
@@ -22,7 +23,11 @@ use App\Http\Controllers\WorkOrderKmlController;
 use App\Http\Middleware\ActiveUser;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', fn () => redirect()->route(! auth()->check() ? 'login' : (auth()->user()->role->areaScope() ? 'area.dashboard' : 'branch.dashboard')));
+Route::middleware(['throttle:60,1', 'cache.headers:private;no_store'])->name('public.')->group(function () {
+    Route::get('/', [PublicMonitoringController::class, 'dashboard'])->name('dashboard');
+    Route::get('/monitoring-prioritas', [PublicMonitoringController::class, 'priorities'])->name('priorities');
+    Route::get('/work-orders/ringkasan', [PublicMonitoringController::class, 'orders'])->name('orders');
+});
 Route::post('/api/telegram/material/webhook', TelegramMaterialWebhookController::class)->middleware('throttle:120,1')->name('telegram.material.webhook');
 Route::middleware('guest')->group(function () {
     Route::view('/login', 'auth.login')->name('login');

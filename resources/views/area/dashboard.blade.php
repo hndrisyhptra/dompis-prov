@@ -1,15 +1,15 @@
-@extends('layouts.app')
+@extends(request()->routeIs('public.*') ? 'layouts.public-monitoring' : 'layouts.app')
 @section('title', 'Dashboard Area')
 @section('content')
 <div class="dashboard-page">
 @php
     $scopeFilters = array_filter(['region' => request('region'), 'branch' => request('branch'), 'service' => request('service'), 'jenis_pekerjaan' => request('jenis_pekerjaan', 'all')], fn ($v) => $v !== null && $v !== '');
     $columns = \App\Support\ProgressSummary::LABELS;
-    $listUrl = fn ($extra = []) => route('work-orders.index', array_replace($scopeFilters, $extra));
+    $listUrl = fn ($extra = []) => route(request()->routeIs('public.*') ? 'public.orders' : 'work-orders.index', array_replace($scopeFilters, $extra));
 @endphp
 <div class="page-heading area-heading">
     <div><div class="eyebrow">OLO · Jawa–Bali</div><h1>Dashboard Area</h1><p class="muted">Monitoring distribusi order, progress Branch, dan perolehan PS dalam satu tampilan.</p></div>
-    <div class="row">@can('sync')<a href="{{ route('sync.index') }}" class="button secondary"><x-icon name="sync"/> Sync Center</a>@endcan<a href="{{ $listUrl() }}" class="button primary">Lihat order</a></div>
+    <div class="row">@unless(request()->routeIs('public.*'))@can('sync')<a href="{{ route('sync.index') }}" class="button secondary"><x-icon name="sync"/> Sync Center</a>@endcan @endunless<a href="{{ $listUrl() }}" class="button primary">Lihat order</a></div>
 </div>
 <div class="area-context"><span>{{ $today->locale('id')->translatedFormat('l, d F Y') }} · WIB</span><span>Data diterima: {{ $latest_pull ? $latest_pull->timezone('Asia/Jakarta')->format('d M Y H:i').' WIB' : 'Belum ada data order dalam cakupan ini' }}</span></div>
 <div class="stats-grid branch-kpis area-kpis dashboard-kpis">
@@ -27,16 +27,16 @@
     <div><label for="jenis_pekerjaan">Jenis pekerjaan</label><select id="jenis_pekerjaan" name="jenis_pekerjaan"><option value="all" @selected(request('jenis_pekerjaan', 'all') === 'all')>Semua jenis</option>@foreach($types as $type)<option value="{{ $type }}" @selected(request('jenis_pekerjaan') === $type)>{{ $type }}</option>@endforeach</select></div>
     <div><label for="service">Layanan</label><select id="service" name="service"><option value="">Semua layanan</option>@foreach($services as $service)<option value="{{ $service }}" @selected(request('service') === $service)>{{ $service }}</option>@endforeach</select></div>
     @if($activeTab === 'ach-ps')<div><label for="month">Bulan grafik PS</label><input id="month" type="month" name="month" min="2000-01" max="2100-12" value="{{ $month->format('Y-m') }}" required></div>@else<input type="hidden" name="month" value="{{ $month->format('Y-m') }}">@endif
-    <button class="button primary" type="submit">Terapkan</button><a class="button secondary" href="{{ route('area.dashboard', ['tab' => $activeTab]) }}">Reset</a>
+    <button class="button primary" type="submit">Terapkan</button><a class="button secondary" href="{{ route(request()->routeIs('public.*') ? 'public.dashboard' : 'area.dashboard', ['tab' => $activeTab]) }}">Reset</a>
 </form><div class="area-filter-hint small muted">Rekap order bersifat akumulatif. {{ $activeTab === 'ach-ps' ? 'Pilihan bulan hanya mengatur grafik PS. ' : '' }}Klik angka untuk membuka daftar order terkait.</div></section>
 <nav class="area-dashboard-tabs gap-top" aria-label="Tab dashboard Area">
     @foreach(['progress' => 'Progress', 'owner-group' => 'Owner Group', 'ach-ps' => 'Ach PS'] as $tab => $label)
-    <a id="area-tab-{{ $tab }}" class="area-dashboard-tab {{ $activeTab === $tab ? 'active' : '' }}" href="{{ route('area.dashboard', array_replace(['month' => $month->format('Y-m')], $filters, ['tab' => $tab])) }}" @if($activeTab === $tab) aria-current="page" @endif>{{ $label }}</a>
+    <a id="area-tab-{{ $tab }}" class="area-dashboard-tab {{ $activeTab === $tab ? 'active' : '' }}" href="{{ route(request()->routeIs('public.*') ? 'public.dashboard' : 'area.dashboard', array_replace(['month' => $month->format('Y-m')], $filters, ['tab' => $tab])) }}" @if($activeTab === $tab) aria-current="page" @endif>{{ $label }}</a>
     @endforeach
 </nav>
 <div id="area-dashboard-{{ $activeTab }}" role="region" aria-labelledby="area-tab-{{ $activeTab }}">
 @if($activeTab === 'owner-group')
-@include('owner-groups.summary', ['ownerScopeFilters' => $scopeFilters])
+@include('owner-groups.summary', ['ownerScopeFilters' => array_replace($scopeFilters, $ownerGroupFilters)])
 @elseif($activeTab === 'ach-ps')
 @include('area.ps-achievement')
 @else

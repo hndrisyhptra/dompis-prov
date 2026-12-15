@@ -6,6 +6,7 @@ use App\Models\AuditLog;
 use App\Models\Branch;
 use App\Models\MappingOrder;
 use App\Models\MappingOwnergrup;
+use App\Models\OwnerGroup;
 use App\Models\Region;
 use App\Models\ServiceArea;
 use App\Models\User;
@@ -23,6 +24,7 @@ class MasterDataService
         'regions' => ['label' => 'Region', 'model' => Region::class, 'code' => 'code', 'active' => 'is_active'],
         'service-areas' => ['label' => 'Service Area', 'model' => ServiceArea::class, 'code' => 'workzone', 'active' => 'is_active'],
         'mapping-orders' => ['label' => 'Mapping Order', 'model' => MappingOrder::class, 'code' => 'status_order', 'active' => 'active', 'value' => 'mapping_order', 'code_label' => 'Status Order', 'value_label' => 'Kategori Mapping'],
+        'owner-groups' => ['label' => 'Kelompok Owner Grup', 'model' => OwnerGroup::class, 'code' => 'name', 'code_label' => 'Kelompok Owner Grup'],
         'mapping-owner-groups' => ['label' => 'Mapping Owner Grup', 'model' => MappingOwnergrup::class, 'code' => 'owner_grup', 'active' => 'active', 'value' => 'kelompok_ownergrup', 'code_label' => 'Owner Grup', 'value_label' => 'Kelompok Owner Grup']];
 
     public const ORDER_CATEGORIES = ['OPEN', 'STUCK', 'PS', 'CANCLWORK'];
@@ -52,6 +54,7 @@ class MasterDataService
             'service-areas' => ['User' => User::where('id_service_areas', $id)->count(),
                 'Work Order' => $this->stoOrders($record->workzone)->count(), 'Referensi routing' => DB::table('branch_mappings')->whereRaw('UPPER(TRIM(sto_code)) = ?', [strtoupper($record->workzone)])->count()],
             'mapping-orders' => ['Work Order' => WorkOrder::where(fn ($q) => $q->where('id_mapping_order', $id)->orWhereIn('status_order', $this->orderKeys($record->status_order)))->count()],
+            'owner-groups' => ['Mapping Owner Grup' => $record->mappings()->count()],
             'mapping-owner-groups' => ['Work Order' => WorkOrder::whereRaw(DB::getDriverName() === 'mysql' ? 'BINARY owner_grup = BINARY ?' : 'owner_grup = ?', [$record->owner_grup])->count()],
         }, fn ($count) => $count > 0);
     }
@@ -65,6 +68,9 @@ class MasterDataService
     {
         return $this->mutate($actor, function () use ($actor, $type, $data, $id) {
             $definition = $this->definition($type);
+            if ($type === 'owner-groups') {
+                return $this->saveOwnerGroup($actor, $data, $id);
+            }
             if (isset($definition['value'])) {
                 return $this->saveMapping($actor, $type, $data, $id);
             }
@@ -146,8 +152,32 @@ class MasterDataService
             $before = $record->getAttributes();
             $record->delete();
             AuditLog::create(['id_users' => $actor->getKey(), 'action' => 'master_data.deleted', 'entity_type' => $type, 'id_entity' => $id,
-                'metadata' => ['before' => $before, 'deletion' => isset($definition['value']) ? 'delete_unused_mapping' : 'soft_delete']]);
+                'metadata' => ['before' => $before, 'deletion' => match ($type) {
+                    'owner-groups' => 'delete_unused_group',
+                    'mapping-orders', 'mapping-owner-groups' => 'delete_unused_mapping',
+                    default => 'soft_delete',
+                }]]);
         });
+    }
+
+    private function saveOwnerGroup(User $actor, array $data, ?int $id): OwnerGroup
+    {
+        $group = $id ? OwnerGroup::lockForUpdate()->findOrFail($id) : new OwnerGroup;
+        if ($id) {
+            abort_unless(hash_equals($this->version($group), $data['version']), 409, 'Data sudah berubah. Muat ulang halaman sebelum menyimpan.');
+        }
+        if (OwnerGroup::whereRaw('UPPER(name) = ?', [$data['name']])->when($id, fn ($query) => $query->whereKeyNot($id))->exists()) {
+            throw ValidationException::withMessages(['name' => 'Nama kelompok sudah digunakan.']);
+        }
+
+        $before = $group->exists ? $group->getAttributes() : null;
+        // The foreign key cascades name changes to existing mapping rules.
+        $group->fill(['name' => $data['name']])->save();
+        AuditLog::create(['id_users' => $actor->getKey(), 'action' => 'master_data.'.($before ? 'updated' : 'created'),
+            'entity_type' => 'owner-groups', 'id_entity' => $group->getKey(),
+            'metadata' => ['before' => $before, 'after' => $group->getAttributes()]]);
+
+        return $group;
     }
 
     private function orderKeys(string $key): array
@@ -164,6 +194,9 @@ class MasterDataService
         }
         $code = $definition['code'];
         $value = $definition['value'];
+        if ($type === 'mapping-owner-groups' && ! in_array($data[$value], OwnerGroup::names(), true)) {
+            throw ValidationException::withMessages([$value => 'Pilih kelompok Owner Grup yang tersedia.']);
+        }
         if ($definition['model']::where($code, $data[$code])->when($id, fn ($q) => $q->whereKeyNot($id))->exists()) {
             throw ValidationException::withMessages([$code => 'Kunci mapping sudah digunakan.']);
         }

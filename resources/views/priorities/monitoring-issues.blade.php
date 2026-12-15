@@ -7,17 +7,17 @@
         <tbody><tr class="region-band"><th colspan="4" scope="rowgroup"><button class="region-toggle" type="button" data-region-toggle aria-expanded="true" aria-controls="priority-issue-branch-{{ $loop->index }}"><span class="region-chevron" aria-hidden="true">›</span><span>{{ $branchOrders->first()->assignedBranch?->name ?? 'Belum ditugaskan' }}<small>{{ $branchOrders->count() }} order di halaman ini</small></span></button></th></tr></tbody>
         <tbody id="priority-issue-branch-{{ $loop->index }}">
         @foreach($branchOrders as $order)
-        @php($update = $issueUpdates->get($order->getKey()))
+        @php($update = $isPublic ? null : $issueUpdates->get($order->getKey()))
         <tr>
             <td>{{ $order->assignedBranch?->name ?? 'Belum ditugaskan' }}</td>
-            <td><a class="mono strong" href="{{ route('work-orders.show', $order) }}" title="Detail Order {{ $order->no_tq_sc_id }}">{{ $order->no_tq_sc_id }}</a></td>
+            <td>@if($isPublic)<span class="muted">—</span>@else<a class="mono strong" href="{{ route('work-orders.show', $order) }}" title="Detail Order {{ $order->no_tq_sc_id }}">{{ $order->no_tq_sc_id }}</a>@endif</td>
             <td>{{ $order->status_order !== null && $order->status_order !== '' ? $order->status_order : 'Status BIMA belum tersedia' }}</td>
-            <td>@if($update)<div class="small strong">{{ $update['label'] }}</div>@endif<div class="priority-issue-note">{{ $update['text'] ?? 'Catatan progress/kendala belum tersedia' }}</div></td>
+            <td>@if($isPublic)<span class="small strong">{{ $order->progressLabel() }}</span><div class="small muted">Login untuk membaca catatan</div>@else @if($update)<div class="small strong">{{ $update['label'] }}</div>@endif<div class="priority-issue-note">{{ $update['text'] ?? 'Catatan progress/kendala belum tersedia' }}</div>@endif</td>
         </tr>
         @endforeach
         </tbody>
         @empty
-        <tbody><tr><td colspan="4"><div class="empty"><h3>{{ $orders->total() ? 'Tidak ada order di halaman ini.' : 'Belum ada order prioritas dengan update progress/kendala' }}</h3><p>Hasil mengikuti pilihan prioritas, cakupan akses dan filter Anda. Catatan tampil setelah Branch memperbarui progress atau mencatat kendala.</p>@if($orders->total())<a href="{{ route('priorities.monitoring', array_replace($filters, ['tab' => 'issues'])) }}">Kembali ke halaman pertama</a>@endif</div></td></tr></tbody>
+        <tbody><tr><td colspan="4"><div class="empty"><h3>{{ $orders->total() ? 'Tidak ada order di halaman ini.' : 'Belum ada order prioritas dengan update progress/kendala' }}</h3><p>Hasil mengikuti pilihan prioritas, cakupan akses dan filter Anda. Catatan tampil setelah Branch memperbarui progress atau mencatat kendala.</p>@if($orders->total())<a href="{{ route($monitoringRoute, array_replace($filters, ['tab' => 'issues'])) }}">Kembali ke halaman pertama</a>@endif</div></td></tr></tbody>
         @endforelse
         <tfoot><tr><th colspan="3" scope="row">Grand Total order dengan update · seluruh halaman</th><td>{{ number_format($orders->total()) }}</td></tr></tfoot>
     </table></div>

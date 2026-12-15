@@ -4,14 +4,19 @@ namespace Tests\Feature;
 
 use App\Enums\Role;
 use App\Models\Branch;
+use App\Models\MappingOrder;
 use App\Models\MappingOwnergrup;
 use App\Models\WorkOrder;
+use DOMDocument;
+use DOMXPath;
 
 class OwnerGroupAnalyticsTest extends OloTestCase
 {
     private function order(string $id, ?string $owner, ?int $branch, array $extra = []): WorkOrder
     {
-        return WorkOrder::create($extra + ['source_system' => 'BIMA', 'no_tq_sc_id' => $id, 'owner_grup' => $owner,
+        MappingOrder::firstOrCreate(['status_order' => 'Owner group fixture-STARTWORK'], ['mapping_order' => 'OPEN']);
+
+        return WorkOrder::create($extra + ['task_bima' => 'Owner group fixture', 'status_bima' => 'STARTWORK', 'source_system' => 'BIMA', 'no_tq_sc_id' => $id, 'owner_grup' => $owner,
             'id_branches' => $branch, 'jenis_pekerjaan' => 'NEW INSTALL', 'layanan' => 'METRO',
             'source_bima_fields' => [], 'source_snapshot_hash' => str_repeat('a', 64)]);
     }
@@ -39,15 +44,63 @@ class OwnerGroupAnalyticsTest extends OloTestCase
         foreach ($matrix['rows'] as $row) {
             $this->assertSame($row['total'], array_sum($row['counts']));
             foreach ($row['counts'] as $group => $count) {
-                $filters = ['jenis_pekerjaan' => 'all', 'owner_group' => $group] + ($row['branch_id'] ? ['branch' => $row['branch_id']] : ['queue' => 'unmapped']);
+                $filters = ['jenis_pekerjaan' => 'all', 'mapping_order' => 'OPEN', 'owner_group' => $group] + ($row['branch_id'] ? ['branch' => $row['branch_id']] : ['queue' => 'unmapped']);
                 $response = $this->get(route('work-orders.index', $filters))->assertOk();
                 $this->assertSame($count, $response->viewData('total'), json_encode(['filters' => $filters, 'ids' => $response->viewData('orders')->pluck('no_tq_sc_id')->all()]));
             }
         }
         foreach ($matrix['totals'] as $group => $count) {
-            $this->get(route('work-orders.index', ['jenis_pekerjaan' => 'all', 'owner_group' => $group]))->assertViewHas('total', $count);
+            $this->get(route('work-orders.index', ['jenis_pekerjaan' => 'all', 'mapping_order' => 'OPEN', 'owner_group' => $group]))->assertViewHas('total', $count);
         }
         $this->assertSame($before, WorkOrder::orderBy('id_work_orders')->get()->toArray());
+    }
+
+    public function test_open_only_area_table_and_drilldown_match_before_and_after_login(): void
+    {
+        $this->branch->update(['region_id' => 1]);
+        MappingOwnergrup::create(['owner_grup' => 'OPEN-OWNER', 'kelompok_ownergrup' => 'DISTRICT']);
+        $this->order('AREA-OPEN', 'OPEN-OWNER', $this->branch->getKey(), ['status_final' => 'CLOSE']);
+        foreach (['STUCK', 'PS', 'CANCLWORK', null] as $category) {
+            $status = $category ?? 'UNKNOWN';
+            if ($category !== null) {
+                MappingOrder::create(['status_order' => 'Owner group fixture-'.$status, 'mapping_order' => $category]);
+            }
+            $this->order('AREA-'.$status, 'OPEN-OWNER', $this->branch->getKey(), [
+                'status_bima' => $status, 'status_final' => 'OPEN',
+            ]);
+        }
+
+        $filters = ['tab' => 'owner-group', 'branch' => $this->branch->getKey(), 'service' => 'METRO'];
+        $public = $this->get(route('public.dashboard', $filters))->assertOk()->assertSee('1 order OPEN sesuai filter');
+        $publicLink = $this->grandTotalLink($public->getContent());
+        $this->get($publicLink)->assertOk()->assertViewHas('total', 1);
+        $this->get($publicLink.'&modal=1')->assertOk()->assertHeader('X-Dashboard-Fragment', 'orders')
+            ->assertViewHas('orders', fn ($orders) => $orders->total() === 1)->assertDontSee('AREA-OPEN');
+
+        $private = $this->actingAs($this->area)->get(route('area.dashboard', $filters))->assertOk()
+            ->assertSee('1 order OPEN sesuai filter')
+            ->assertViewHas('summary', fn ($summary) => $summary['total'] === 5);
+        $this->assertSame($public->viewData('ownerGroups'), $private->viewData('ownerGroups'));
+        $this->get($this->grandTotalLink($private->getContent()))->assertOk()->assertViewHas('total', 1)
+            ->assertSee('AREA-OPEN')->assertDontSee('AREA-STUCK')->assertDontSee('AREA-UNKNOWN');
+
+        $branchUser = $this->user();
+        $branchUser->branches()->attach($this->branch);
+        $this->actingAs($branchUser)->get(route('branch.dashboard'))->assertOk()
+            ->assertViewHas('ownerGroups', fn ($matrix) => $matrix['total'] === 5);
+    }
+
+    private function grandTotalLink(string $html): string
+    {
+        $dom = new DOMDocument;
+        @$dom->loadHTML('<?xml encoding="UTF-8">'.$html);
+        $xpath = new DOMXPath($dom);
+        $link = $xpath->query('//table[contains(@class,"owner-group-matrix")]/tfoot//td[last()]/a')->item(0);
+        $href = $link->getAttribute('href');
+        parse_str(parse_url($href, PHP_URL_QUERY), $filters);
+        $this->assertSame('OPEN', $filters['mapping_order']);
+
+        return $href;
     }
 
     public function test_scope_filters_and_reference_changes_are_consistent_without_mutating_order_source(): void
@@ -63,7 +116,7 @@ class OwnerGroupAnalyticsTest extends OloTestCase
         foreach ([Role::SuperAdmin, Role::AreaCoordinator, Role::AreaAdmin, Role::AreaHd] as $role) {
             $this->actingAs($this->user($role))->get(route('area.dashboard', $filters + ['tab' => 'owner-group']))->assertOk()
                 ->assertViewHas('ownerGroups', fn ($data) => $data['total'] === 1 && $data['totals']['DISTRICT'] === 1)
-                ->assertSee(route('work-orders.index', $filters + ['owner_group' => 'DISTRICT']));
+                ->assertSee(route('work-orders.index', $filters + ['mapping_order' => 'OPEN', 'owner_group' => 'DISTRICT']));
             $this->get(route('work-orders.index', $filters + ['owner_group' => 'DISTRICT']))->assertOk()->assertViewHas('total', 1)->assertSee('OWN-MODIFY')->assertDontSee('FOREIGN');
         }
         foreach ([Role::BranchAdmin, Role::BranchHd, Role::TeamLeader] as $role) {

@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Branch;
-use App\Models\MappingOwnergrup;
+use App\Models\OwnerGroup;
 use App\Models\Region;
 use App\Services\MasterDataService;
 use Illuminate\Database\Eloquent\Model;
@@ -17,10 +17,14 @@ class MasterDataController extends Controller
     public function index(Request $request, string $masterType)
     {
         $definition = $this->service->definition($masterType);
-        $filters = $request->validate(['q' => 'nullable|string|max:100', 'status' => ['nullable', Rule::in(['active', 'inactive'])], 'category' => ['nullable', Rule::in($masterType === 'mapping-orders' ? MasterDataService::ORDER_CATEGORIES : MappingOwnergrup::GROUPS)],
+        $filters = $request->validate(['q' => 'nullable|string|max:100', 'status' => ['nullable', Rule::in(['active', 'inactive'])], 'category' => ['nullable', Rule::in($this->categories($masterType))],
             'region' => 'nullable|integer|exists:regions,id_regions', 'branch' => 'nullable|integer|exists:branches,id_branches']);
-        $query = $definition['model']::query()->when($filters['q'] ?? null, fn ($q, $value) => $q->where(fn ($q) => $q->where($definition['value'] ?? 'name', 'like', '%'.$value.'%')->orWhere($definition['code'], 'like', '%'.$value.'%')))
-            ->when($filters['status'] ?? null, fn ($q, $value) => $q->where($definition['active'], $value === 'active'));
+        $query = $definition['model']::query()->when($filters['q'] ?? null, fn ($q, $value) => $q->where(fn ($q) => $q->where($definition['value'] ?? 'name', 'like', '%'.$value.'%')->orWhere($definition['code'], 'like', '%'.$value.'%')));
+        if ($masterType === 'owner-groups') {
+            $query->withCount('mappings');
+        } else {
+            $query->when($filters['status'] ?? null, fn ($q, $value) => $q->where($definition['active'], $value === 'active'));
+        }
         if (in_array($masterType, ['branches', 'service-areas'], true)) {
             $query->with(['region' => fn ($q) => $q->withTrashed()])->when($filters['region'] ?? null, fn ($q, $id) => $q->where($masterType === 'branches' ? 'region_id' : 'id_regions', $id));
         }
@@ -38,14 +42,14 @@ class MasterDataController extends Controller
     {
         $definition = $this->service->definition($masterType);
 
-        return view(isset($definition['value']) ? 'master-data.mapping-form' : 'master-data.form', $this->context($masterType) + ['record' => new $definition['model'], 'version' => null]);
+        return view($this->formView($masterType), $this->context($masterType) + ['record' => new $definition['model'], 'version' => null]);
     }
 
     public function edit(string $masterType, int $record)
     {
         $record = $this->find($masterType, $record);
 
-        return view(isset($this->service->definition($masterType)['value']) ? 'master-data.mapping-form' : 'master-data.form', $this->context($masterType) + ['record' => $record, 'version' => $this->service->version($record)]);
+        return view($this->formView($masterType), $this->context($masterType) + ['record' => $record, 'version' => $this->service->version($record)]);
     }
 
     public function store(Request $request, string $masterType)
@@ -76,7 +80,13 @@ class MasterDataController extends Controller
         $data = $request->validate(['version' => 'required|string|size:64', 'confirmed' => 'required|accepted'], ['confirmed.required' => 'Konfirmasi penghapusan terlebih dahulu.', 'confirmed.accepted' => 'Konfirmasi penghapusan terlebih dahulu.']);
         $this->service->delete($request->user(), $masterType, $record, $data['version']);
 
-        return redirect()->route('master-data.index', $masterType)->with('status', isset($this->service->definition($masterType)['value']) ? 'Mapping yang tidak digunakan berhasil dihapus.' : 'Data dihapus dari daftar aktif dan diarsipkan.');
+        $message = match ($masterType) {
+            'owner-groups' => 'Kelompok Owner Grup berhasil dihapus.',
+            'mapping-orders', 'mapping-owner-groups' => 'Mapping yang tidak digunakan berhasil dihapus.',
+            default => 'Data dihapus dari daftar aktif dan diarsipkan.',
+        };
+
+        return redirect()->route('master-data.index', $masterType)->with('status', $message);
     }
 
     private function find(string $type, int $id): Model
@@ -87,20 +97,50 @@ class MasterDataController extends Controller
     private function context(string $type): array
     {
         return ['masterType' => $type, 'definition' => $this->service->definition($type), 'types' => MasterDataService::TYPES,
-            'categories' => $type === 'mapping-orders' ? MasterDataService::ORDER_CATEGORIES : MappingOwnergrup::GROUPS,
+            'categories' => $this->categories($type),
             'regions' => Region::orderBy('name')->get(), 'branches' => Branch::with('region')->orderBy('name')->get()];
+    }
+
+    private function categories(string $type): array
+    {
+        return match ($type) {
+            'mapping-orders' => MasterDataService::ORDER_CATEGORIES,
+            'mapping-owner-groups' => OwnerGroup::names(),
+            default => [],
+        };
+    }
+
+    private function formView(string $type): string
+    {
+        return match ($type) {
+            'owner-groups' => 'master-data.owner-group-form',
+            'mapping-orders', 'mapping-owner-groups' => 'master-data.mapping-form',
+            default => 'master-data.form',
+        };
     }
 
     private function validated(Request $request, string $type, ?Model $record = null): array
     {
         $definition = $this->service->definition($type);
         $code = $definition['code'];
+        if ($type === 'owner-groups') {
+            if (is_string($request->input('name'))) {
+                $request->merge(['name' => mb_strtoupper(trim($request->input('name')))]);
+            }
+            return $request->validate([
+                'name' => ['required', 'string', 'max:80', 'not_in:UNMAPPED,BELUM DIPETAKAN',
+                    Rule::unique('owner_groups', 'name')->ignore($record?->getKey(), 'id_owner_groups')],
+            ] + ($record ? ['version' => 'required|string|size:64'] : []), [
+                'name.unique' => 'Nama kelompok sudah digunakan.',
+                'name.not_in' => 'Nama ini dicadangkan untuk order yang belum dipetakan.',
+            ]);
+        }
         if (isset($definition['value'])) {
             if (is_string($request->input($code))) {
                 $request->merge([$code => trim($request->input($code))]);
             }
             $rules = [$code => ['required', 'string', 'max:'.($type === 'mapping-orders' ? 511 : 255), Rule::unique((new $definition['model'])->getTable(), $code)->ignore($record?->getKey(), (new $definition['model'])->getKeyName())],
-                $definition['value'] => ['required', Rule::in($type === 'mapping-orders' ? MasterDataService::ORDER_CATEGORIES : MappingOwnergrup::GROUPS)], 'active' => 'required|boolean'];
+                $definition['value'] => ['required', Rule::in($this->categories($type))], 'active' => 'required|boolean'];
             if ($record) {
                 $rules['version'] = 'required|string|size:64';
             }

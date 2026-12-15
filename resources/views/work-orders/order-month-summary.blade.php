@@ -20,7 +20,7 @@
     @foreach($metrics as $metric=>$definition)
     <polyline class="cohort-line cohort-{{ $metric }}" stroke-dasharray="{{ $definition[2] }}" points="{{ collect($chartRows)->map(fn($row,$i)=>$xAt($i).','.$yAt($row[$metric]))->implode(' ') }}"/>
     @foreach($chartRows as $i=>$row)
-    <a class="cohort-link cohort-{{ $metric }}" href="{{ route('work-orders.index', array_replace($monthScopeFilters,['order_month'=>$row['month'],'queue'=>$definition[1]])) }}" data-dashboard-orders data-modal-title="{{ $row['label'].' · '.$definition[0] }}" aria-haspopup="dialog" aria-controls="dashboard-order-dialog" aria-label="{{ $row['label'].' · '.$definition[0].': '.number_format($row[$metric]).' order' }}" tabindex="0"><circle class="cohort-point" cx="{{ $xAt($i) }}" cy="{{ $yAt($row[$metric]) }}" r="4"><title>{{ $row['label'].' · '.$definition[0].': '.number_format($row[$metric]) }}</title></circle></a>
+    <a class="cohort-link cohort-{{ $metric }}" href="{{ route(request()->routeIs('public.*') ? 'public.orders' : 'work-orders.index', array_replace($monthScopeFilters,['order_month'=>$row['month'],'queue'=>$definition[1]])) }}" data-dashboard-orders data-modal-title="{{ $row['label'].' · '.$definition[0] }}" aria-haspopup="dialog" aria-controls="dashboard-order-dialog" aria-label="{{ $row['label'].' · '.$definition[0].': '.number_format($row[$metric]).' order' }}" tabindex="0"><circle class="cohort-point" cx="{{ $xAt($i) }}" cy="{{ $yAt($row[$metric]) }}" r="4"><title>{{ $row['label'].' · '.$definition[0].': '.number_format($row[$metric]) }}</title></circle></a>
     @endforeach
     @endforeach
     </svg></div><p class="small muted">Pilih titik grafik untuk membuka daftar order sesuai bulan dan kategori.</p>

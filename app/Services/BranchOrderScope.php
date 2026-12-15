@@ -19,9 +19,16 @@ class BranchOrderScope
 
     public function orders(User $user, array $filters): Builder
     {
-        $query = WorkOrder::visibleTo($user);
         if (! empty($filters['branch'])) {
             abort_unless($this->branches($user)->contains('id_branches', (int) $filters['branch']), 403);
+        }
+
+        return $this->applyFilters(WorkOrder::visibleTo($user), $filters);
+    }
+
+    public function applyFilters(Builder $query, array $filters): Builder
+    {
+        if (! empty($filters['branch'])) {
             $query->where('id_branches', $filters['branch']);
         }
         if (! empty($filters['region'])) {

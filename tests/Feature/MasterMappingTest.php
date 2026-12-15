@@ -103,7 +103,9 @@ class MasterMappingTest extends OloTestCase
 
     public function test_owner_mapping_immediately_changes_recap_without_mutating_source_and_keys_are_case_sensitive(): void
     {
-        $order = $this->order('OWNER-MAP', ['owner_grup' => 'Owner Mixed', 'id_branches' => $this->branch->getKey()]);
+        MappingOrder::create(['status_order' => 'Owner group fixture-STARTWORK', 'mapping_order' => 'OPEN']);
+        $order = $this->order('OWNER-MAP', ['owner_grup' => 'Owner Mixed', 'id_branches' => $this->branch->getKey(),
+            'task_bima' => 'Owner group fixture', 'status_bima' => 'STARTWORK']);
         $before = $order->getRawOriginal();
         $this->actingAs($this->area)->post('/master-data/mapping-owner-groups', ['owner_grup' => 'Owner Mixed', 'kelompok_ownergrup' => 'DISTRICT', 'active' => 1])->assertSessionHasNoErrors();
         $rule = MappingOwnergrup::where('owner_grup', 'Owner Mixed')->firstOrFail();

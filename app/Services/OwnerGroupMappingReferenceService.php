@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\AuditLog;
 use App\Models\MappingOwnergrup;
+use App\Models\OwnerGroup;
 use App\Models\User;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -21,13 +22,14 @@ class OwnerGroupMappingReferenceService
     {
         $rules = $reference['rules'] ?? [];
         $seen = [];
+        $groups = OwnerGroup::names();
         if (! is_array($rules) || ! $rules) {
             throw new InvalidArgumentException('Referensi mapping Owner Group kosong.');
         }
         foreach ($rules as $rule) {
             $owner = $rule['owner_grup'] ?? null;
             if (! is_string($owner) || $owner === '' || trim($owner) !== $owner || mb_strlen($owner) > 255 || isset($seen[$owner])
-                || ! in_array($rule['kelompok_ownergrup'] ?? null, MappingOwnergrup::GROUPS, true)) {
+                || ! in_array($rule['kelompok_ownergrup'] ?? null, $groups, true)) {
                 throw new InvalidArgumentException('Referensi Owner Group tidak valid atau memiliki kunci duplikat. Tidak ada perubahan disimpan.');
             }
             $seen[$owner] = true;
@@ -46,14 +48,13 @@ class OwnerGroupMappingReferenceService
         if (! $actor->active || ! $actor->role->sync()) {
             throw new InvalidArgumentException('Actor harus berupa akun Area aktif yang memiliki izin sinkronisasi.');
         }
-        $rules = $this->validatedRules($reference);
         $lock = Cache::lock('olo:work-order-inbound', 240);
         if (! $lock->get()) {
             throw new RuntimeException('Import work order sedang berjalan. Coba terapkan mapping setelah import selesai.');
         }
         try {
-            return DB::transaction(function () use ($rules, $actor, $reference) {
-                $result = $this->syncRules($rules, true);
+            return DB::transaction(function () use ($actor, $reference) {
+                $result = $this->syncRules($this->validatedRules($reference), true);
                 AuditLog::create(['id_users' => $actor->getKey(), 'action' => 'owner_group_mapping.applied', 'entity_type' => 'owner_group_mapping_reference', 'id_entity' => 0,
                     'metadata' => ['source' => $reference['source'] ?? null, 'sha256' => $reference['sha256'] ?? null,
                         'stats' => $result['stats'], 'rule_changes' => $result['changes']]]);

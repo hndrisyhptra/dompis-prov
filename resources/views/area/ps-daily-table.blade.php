@@ -2,7 +2,7 @@
     $dailyView = $psDailyTable;
     $dailyPeriod = $dailyView['period_filters'];
     $dailyRange = \Carbon\CarbonImmutable::parse($dailyView['start'])->format('d M').' – '.\Carbon\CarbonImmutable::parse($dailyView['end'])->format('d M Y');
-    $dailyDetailUrl = route('area.dashboard', array_replace(['month'=>$month->format('Y-m')], $filters, ['tab'=>'ach-ps','ps_view'=>$dailyView['full_month'] ? 'recent' : 'month'])).'#ps-daily-branch-title';
+    $dailyDetailUrl = route(request()->routeIs('public.*') ? 'public.dashboard' : 'area.dashboard', array_replace(['month'=>$month->format('Y-m')], $filters, ['tab'=>'ach-ps','ps_view'=>$dailyView['full_month'] ? 'recent' : 'month'])).'#ps-daily-branch-title';
 @endphp
 <section class="panel gap-top" aria-labelledby="ps-daily-branch-title">
     <div class="panel-head dashboard-table-heading"><div><h2 id="ps-daily-branch-title">PS harian per Branch</h2><p class="small muted">{{ $dailyRange }} · {{ count($dailyView['dates']) }} tanggal · {{ number_format($dailyView['total']) }} PS pada tabel</p></div><div class="dashboard-table-tools"><a class="button secondary compact-button" href="{{ $dailyDetailUrl }}" title="{{ $dailyView['full_month'] ? 'Kembali ke maksimal 15 hari terakhir dalam bulan terpilih' : 'Lihat seluruh tanggal bulan terpilih beserta total bulan' }}"><x-icon name="{{ $dailyView['full_month'] ? 'arrow-left' : 'eye' }}"/>{{ $dailyView['full_month'] ? 'Ringkas 15 hari' : 'Detail bulan' }}</a></div></div>

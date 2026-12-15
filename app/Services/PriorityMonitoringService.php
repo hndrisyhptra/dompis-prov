@@ -3,7 +3,7 @@
 namespace App\Services;
 
 use App\Models\AuditLog;
-use App\Models\MappingOwnergrup;
+use App\Models\OwnerGroup;
 use App\Models\WorkOrder;
 use App\Models\WoStatusEvent;
 use Illuminate\Database\Eloquent\Builder;
@@ -98,7 +98,7 @@ class PriorityMonitoringService
 
     public function summary(Builder $base): array
     {
-        $zero = array_fill_keys([...MappingOwnergrup::GROUPS, 'unmapped'], 0);
+        $zero = array_fill_keys([...OwnerGroup::names(), 'unmapped'], 0);
         $totals = $zero;
         $statuses = [];
         $owners = [];

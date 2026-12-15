@@ -33,6 +33,7 @@ class DashboardDrilldownTest extends OloTestCase
         $this->order('NO-REGION', $noRegion->getKey(), ['owner_grup' => null]);
         $this->order('UNASSIGNED', null, ['progress_category' => 'CLOSE', 'task_bima' => 'Approval E2E Testing Manual', 'status_bima' => 'COMPLETE', 'tgl_ps' => '2026-10-25']);
         $this->order('MODIFY-ONLY', $this->branch->getKey(), ['jenis_pekerjaan' => 'MODIFY', 'layanan' => 'INTERNET']);
+        WorkOrder::whereIn('no_tq_sc_id', ['DASH-0', 'OTHER-REGION', 'NO-REGION'])->update(['mapping_order' => 'OPEN']);
     }
 
     private function order(string $id, ?int $branch, array $extra = []): WorkOrder
