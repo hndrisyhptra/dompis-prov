@@ -10,7 +10,7 @@
         @php($update = $isPublic ? null : $issueUpdates->get($order->getKey()))
         <tr>
             <td>{{ $order->assignedBranch?->name ?? 'Belum ditugaskan' }}</td>
-            <td>@if($isPublic)<span class="muted">—</span>@else<a class="mono strong" href="{{ route('work-orders.show', $order) }}" title="Detail Order {{ $order->no_tq_sc_id }}">{{ $order->no_tq_sc_id }}</a>@endif</td>
+            <td>@if($isPublic)<span class="mono strong">{{ $order->no_tq_sc_id }}</span>@else<a class="mono strong" href="{{ route('work-orders.show', $order) }}" title="Detail Order {{ $order->no_tq_sc_id }}">{{ $order->no_tq_sc_id }}</a>@endif</td>
             <td>{{ $order->status_order !== null && $order->status_order !== '' ? $order->status_order : 'Status BIMA belum tersedia' }}</td>
             <td>@if($isPublic)<span class="small strong">{{ $order->progressLabel() }}</span><div class="small muted">Login untuk membaca catatan</div>@else @if($update)<div class="small strong">{{ $update['label'] }}</div>@endif<div class="priority-issue-note">{{ $update['text'] ?? 'Catatan progress/kendala belum tersedia' }}</div>@endif</td>
         </tr>

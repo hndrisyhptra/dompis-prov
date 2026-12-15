@@ -43,19 +43,21 @@ class PublicMonitoringTest extends OloTestCase
         $this->get(route('public.priorities', ['source' => 'branch']))->assertOk()
             ->assertViewHas('report', fn ($report) => $report['total'] === 1)->assertSee('Rincian Order per Branch')
             ->assertViewHas('orders', fn ($orders) => $orders->total() === 1 && $orders->first()->id_branches === $shared->id_branches)
-            ->assertDontSee('PRIVATE-ORDER-REFERENCE');
+            ->assertSee('PRIVATE-ORDER-REFERENCE')->assertDontSee('BRANCH-PRIVATE-BOOKMARK')
+            ->assertDontSee(route('work-orders.show', $shared));
         $this->get(route('public.priorities', ['tab' => 'owner-group']))->assertOk()->assertSee('Status BIMA × Owner Group');
         $this->get(route('public.priorities', ['tab' => 'issues']))->assertOk()
-            ->assertSee('Order Kendala')->assertSee('Login untuk membaca catatan')
+            ->assertSee('Order Kendala')->assertSee('Login untuk membaca catatan')->assertSee('PRIVATE-ORDER-REFERENCE')
             ->assertDontSee('Catatan kendala internal uji')->assertDontSee('PIC internal uji');
         $this->get(route('public.orders', ['branch' => $this->branch->getKey()]))->assertOk()
             ->assertSee('Cari &amp; filter order', false)->assertSee('Belum diperbarui')->assertSee('Status Bima')
-            ->assertDontSee('PRIVATE-ORDER-REFERENCE')->assertDontSee('Khusus Nama Pelanggan');
+            ->assertSee('PRIVATE-ORDER-REFERENCE')->assertSee('Khusus Nama Pelanggan')->assertDontSee('Khusus Alamat Pelanggan')
+            ->assertDontSee('SID-0099')->assertDontSee(route('work-orders.show', $shared));
         $this->get(route('public.orders', ['branch' => $this->branch->getKey(), 'modal' => 1]))->assertOk()
             ->assertHeader('X-Dashboard-Fragment', 'orders')
             ->assertViewHas('orders', fn ($orders) => $orders->total() === 2)
-            ->assertDontSee('PRIVATE-ORDER-REFERENCE')->assertDontSee('SID-0099')
-            ->assertDontSee('Khusus Nama Pelanggan')->assertDontSee('Khusus Alamat Pelanggan')
+            ->assertSee('PRIVATE-ORDER-REFERENCE')->assertDontSee('SID-0099')
+            ->assertSee('Khusus Nama Pelanggan')->assertDontSee('Khusus Alamat Pelanggan')
             ->assertDontSee(route('work-orders.show', $shared))
             ->assertDontSee(route('priorities.store', $shared));
     }

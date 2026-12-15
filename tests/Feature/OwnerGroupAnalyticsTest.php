@@ -75,7 +75,7 @@ class OwnerGroupAnalyticsTest extends OloTestCase
         $publicLink = $this->grandTotalLink($public->getContent());
         $this->get($publicLink)->assertOk()->assertViewHas('total', 1);
         $this->get($publicLink.'&modal=1')->assertOk()->assertHeader('X-Dashboard-Fragment', 'orders')
-            ->assertViewHas('orders', fn ($orders) => $orders->total() === 1)->assertDontSee('AREA-OPEN');
+            ->assertViewHas('orders', fn ($orders) => $orders->total() === 1)->assertSee('AREA-OPEN')->assertDontSee('AREA-STUCK');
 
         $private = $this->actingAs($this->area)->get(route('area.dashboard', $filters))->assertOk()
             ->assertSee('1 order OPEN sesuai filter')

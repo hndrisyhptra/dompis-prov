@@ -22,7 +22,7 @@ use Illuminate\Http\Request;
 class PublicMonitoringController extends Controller
 {
     private const ORDER_COLUMNS = [
-        'id_branches', 'tgl_order', 'progress_category', 'operational_status',
+        'no_tq_sc_id', 'id_branches', 'tgl_order', 'progress_category', 'operational_status',
         'branch_completed_at', 'status_order', 'task_bima',
     ];
 
@@ -85,7 +85,7 @@ class PublicMonitoringController extends Controller
         if (! $modal) {
             $query->orderByRaw('CASE WHEN last_progress_at IS NULL THEN 0 ELSE 1 END');
         }
-        $orders = $query->latest('tgl_order')->latest('id_work_orders')->paginate(25, self::ORDER_COLUMNS)->appends($filters);
+        $orders = $query->latest('tgl_order')->latest('id_work_orders')->paginate(25, [...self::ORDER_COLUMNS, 'nama_olo'])->appends($filters);
         if ($modal) {
             return response()->view('dashboard.orders', [
                 'orders' => $orders,
