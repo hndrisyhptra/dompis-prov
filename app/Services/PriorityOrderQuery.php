@@ -15,7 +15,23 @@ class PriorityOrderQuery
     {
         $query = $this->scope->orders($actor, ['jenis_pekerjaan' => 'all'] + $filters)->notPsEligible()->whereHas('priorities', $this->selections($actor, $filters))
             ->when($filters['q'] ?? null, fn ($q, $term) => $q->where(fn ($q) => $q->where('no_tq_sc_id', 'like', '%'.$term.'%')->orWhere('sid', 'like', '%'.$term.'%')->orWhere('nama_olo', 'like', '%'.$term.'%')));
+        $this->filterProgress($query, $filters);
+
         return $this->filterBima($query, $filters);
+    }
+
+    public static function progressExpression(): string
+    {
+        return "UPPER(TRIM(COALESCE(work_orders.progress_category, '')))";
+    }
+
+    public function filterProgress(Builder $query, array $filters): void
+    {
+        if (! empty($filters['progress_missing'])) {
+            $query->whereRaw(self::progressExpression()." = ''");
+        } elseif (isset($filters['progress_category']) && $filters['progress_category'] !== '') {
+            $query->whereRaw(self::progressExpression().' = ?', [mb_strtoupper(trim($filters['progress_category']))]);
+        }
     }
 
     public function filterBima(Builder $query, array $filters): Builder

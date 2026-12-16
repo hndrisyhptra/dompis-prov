@@ -70,7 +70,8 @@ class OrderExportService
             $labels[] = 'Pilihan produk OPEN & STUCK, umur dari Date Modified';
         }
         foreach (['service' => 'Layanan', 'q' => 'Pencarian', 'queue' => 'Antrean', 'owner_group' => 'Owner Group', 'mapping_order' => 'Mapping Order', 'open_stuck_region' => 'Regional workbook', 'aging_bucket' => 'Kategori umur', 'aging_on' => 'Umur per tanggal WIB', 'sto' => 'STO', 'sto_missing' => 'STO belum terisi', 'bucket' => 'Kategori progress', 'order_month' => 'Bulan order', 'ps_date' => 'Tanggal PS', 'ps_from' => 'Tanggal PS mulai', 'ps_to' => 'Tanggal PS sampai (maksimal hari ini WIB)', 'status' => 'Status', 'without_region' => 'Tanpa Region', 'unassigned' => 'Belum ditugaskan',
-            'source' => 'Sumber prioritas', 'state' => 'Status monitoring', 'sort' => 'Urutan', 'bima_status' => 'Status task BIMA', 'bima_task' => 'Task BIMA', 'bima_status_missing' => 'Status BIMA kosong', 'bima_task_missing' => 'Task BIMA kosong'] as $key => $label) {
+            'source' => 'Sumber prioritas', 'state' => 'Status monitoring', 'sort' => 'Urutan', 'progress_category' => 'Kategori progress', 'progress_missing' => 'Kategori progress kosong',
+            'bima_status' => 'Status task BIMA', 'bima_task' => 'Task BIMA', 'bima_status_missing' => 'Status BIMA kosong', 'bima_task_missing' => 'Task BIMA kosong'] as $key => $label) {
             if (isset($filters[$key]) && $filters[$key] !== '') {
                 $value = $key === 'mapping_order' && $filters[$key] === 'open_stuck' ? 'OPEN & STUCK' : $filters[$key];
                 $value = $key === 'aging_bucket' ? OrderAging::LABELS[$value] : $value;

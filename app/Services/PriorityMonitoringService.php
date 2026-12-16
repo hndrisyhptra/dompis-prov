@@ -148,6 +148,36 @@ class PriorityMonitoringService
         return ['statuses' => $statuses, 'owners' => $owners, 'totals' => $totals, 'groups' => $groups, 'total' => array_sum($totals)];
     }
 
+    public function progressByRegion(Builder $base): array
+    {
+        $category = PriorityOrderQuery::progressExpression();
+        $byBranch = (clone $base)->reorder()->toBase()->select('work_orders.id_branches')
+            ->selectRaw($category.' AS category, COUNT(*) AS order_count')
+            ->groupBy('work_orders.id_branches')->groupByRaw($category);
+        $counts = $base->getConnection()->query()->fromSub($byBranch, 'branch_progress')
+            ->leftJoin('branches as progress_branch', 'progress_branch.id_branches', '=', 'branch_progress.id_branches')
+            ->leftJoin('regions as progress_region', 'progress_region.id_regions', '=', 'progress_branch.region_id')
+            ->select('progress_region.id_regions', 'progress_region.name', 'branch_progress.category')
+            ->selectRaw('SUM(branch_progress.order_count) AS order_count')
+            ->groupBy('progress_region.id_regions', 'progress_region.name', 'branch_progress.category')->get();
+        $regions = $totals = [];
+        foreach ($counts as $row) {
+            $key = $row->id_regions ?? 'without_region';
+            $regions[$key] ??= ['name' => $row->name ?? 'Tanpa Region', 'selection' => $row->id_regions === null
+                ? ['region' => null, 'without_region' => 1] : ['region' => $row->id_regions, 'without_region' => null],
+                'counts' => [], 'total' => 0];
+            $count = (int) $row->order_count;
+            $regions[$key]['counts'][$row->category] = $count;
+            $regions[$key]['total'] += $count;
+            $totals[$row->category] = ($totals[$row->category] ?? 0) + $count;
+        }
+        uksort($totals, fn ($left, $right) => ($left === '') <=> ($right === '') ?: strnatcasecmp($left, $right));
+        uksort($regions, fn ($left, $right) => ($left === 'without_region') <=> ($right === 'without_region')
+            ?: strnatcasecmp($regions[$left]['name'], $regions[$right]['name']));
+
+        return ['regions' => $regions, 'totals' => $totals, 'total' => array_sum($totals)];
+    }
+
     public static function ownerLabel(string $group): string
     {
         return $group === 'unmapped' ? 'Belum dipetakan' : $group;

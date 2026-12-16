@@ -639,6 +639,11 @@ a.kpi-link:hover { border-color:var(--primary); text-decoration:none; }
 .dark .area-dashboard-tab.active { color:#b9d5f4; }
 .area-dashboard-tab:focus-visible { outline:2px solid var(--primary); outline-offset:2px; }
 .priority-monitor-tabs { flex-wrap:wrap; }
+.priority-progress-region-scroll { overflow-x:auto; }
+.priority-progress-region-table.dashboard-table { min-width:max(440px, calc(230px + 88px * var(--progress-columns))); }
+.priority-progress-region-table th:first-child { width:150px; }
+.priority-progress-region-table .total-cell { width:80px; }
+.priority-progress-region-table th:last-child { white-space:normal; }
 .priority-issues-actions { padding-inline:14px; }
 .priority-issues-actions > details { margin-block:0 10px; }
 .priority-issues-actions > details > summary { width:fit-content; padding:7px 10px; border:1px solid var(--border); border-radius:6px; font-size:12px; font-weight:600; cursor:pointer; }

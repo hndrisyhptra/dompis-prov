@@ -57,18 +57,21 @@ class PublicMonitoringController extends Controller
             ->whereHas('priorities', fn ($query) => $query->where('scope_key', 'area')->whereNull('id_branches'));
         $this->searchStatus($base, $filters);
         $priorities->filterBima($base, $filters);
+        $priorities->filterProgress($base, $filters);
         $queues->apply($base, $filters['state'] ?? 'all', $this->today());
         $activeTab = $filters['tab'] ?? 'branch';
+        $regionProgress = $activeTab === 'progress-region' ? $monitoring->progressByRegion($base) : null;
         $query = (clone $base)->with('assignedBranch:id_branches,name');
         if ($activeTab === 'issues') {
             $monitoring->updatedOrders($query)->without('issues');
         }
 
         return view('priorities.monitoring', [
-            'report' => $monitoring->summary($base),
+            'report' => $regionProgress ?? $monitoring->summary($base),
+            'regionProgress' => $regionProgress,
             'branchOwners' => $activeTab === 'owner-group' ? $owners->summary($base) : null,
-            'orders' => $query->orderBy('id_branches')->orderBy('task_bima')->orderBy('id_work_orders')
-                ->paginate(25, self::ORDER_COLUMNS)->appends($filters),
+            'orders' => $regionProgress === null ? $query->orderBy('id_branches')->orderBy('task_bima')->orderBy('id_work_orders')
+                ->paginate(25, self::ORDER_COLUMNS)->appends($filters) : null,
             'filters' => $filters, 'activeTab' => $activeTab, 'branches' => $this->branches(), 'area' => true,
         ]);
     }

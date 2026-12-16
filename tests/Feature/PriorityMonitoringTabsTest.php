@@ -17,6 +17,30 @@ use Illuminate\Support\Facades\DB;
 
 class PriorityMonitoringTabsTest extends OloTestCase
 {
+    public function test_progress_by_region_counts_priorities_and_category_links_match_list_access(): void
+    {
+        $this->branch->update(['region_id' => 1]);
+        $other = Branch::create(['code' => 'PROGRESS-OTHER', 'name' => 'Branch Lain', 'region_id' => 2]);
+        $this->order('REG-PROGRESS-SURVEY');
+        $this->order('REG-PROGRESS-BLANK')->update(['progress_category' => null]);
+        $this->order('REG-PROGRESS-HOLD', branch: $other)->update(['progress_category' => 'HOLD']);
+        $this->order('REG-PROGRESS-PRIVATE', $this->branchActor($other), $other);
+
+        $tab = ['tab' => 'progress-region'];
+        $public = $this->get(route('public.priorities', $tab))->assertOk()->assertSee('Kategori Progress per Region')->assertSee('Belum diisi');
+        $report = $public->viewData('regionProgress');
+        $this->assertSame(['HOLD' => 1, 'SURVEY' => 1, '' => 1], $report['totals']);
+        $this->assertSame(2, $report['regions'][1]['total']);
+        $this->assertSame(1, $report['regions'][2]['counts']['HOLD']);
+        $this->get(route('public.priorities', ['region' => 2, 'progress_category' => 'HOLD']))->assertOk()
+            ->assertViewHas('orders', fn ($page) => $page->pluck('no_tq_sc_id')->all() === ['REG-PROGRESS-HOLD']);
+
+        $this->actingAs($this->area)->get(route('priorities.index', ['region' => 1, 'progress_missing' => 1]))->assertOk()
+            ->assertViewHas('orders', fn ($page) => $page->pluck('no_tq_sc_id')->all() === ['REG-PROGRESS-BLANK']);
+        $this->actingAs($this->branchActor())->get(route('priorities.monitoring', $tab))->assertOk()
+            ->assertViewHas('regionProgress', fn ($scope) => $scope['total'] === 2 && array_keys($scope['regions']) === [1]);
+    }
+
     public function test_issue_rows_are_grouped_by_branch_with_independent_collapsed_controls(): void
     {
         $other = Branch::create(['code' => 'COLLAPSE-OTHER', 'name' => 'Branch Kedua']);
@@ -145,7 +169,7 @@ class PriorityMonitoringTabsTest extends OloTestCase
         @$dom->loadHTML($page->getContent());
         $xpath = new DOMXPath($dom);
         $this->assertSame(['Pilih', 'Branch', 'No WO / TQ-SC-ID', 'Status order', 'Update Progress/Kendala', 'Salin'], array_map(fn ($node) => trim($node->textContent), iterator_to_array($xpath->query('//table[contains(@class,"priority-issues-table")]/thead/tr/th'))));
-        $this->assertSame(3, $xpath->query('//nav[@aria-label="Tab Monitoring Order Prioritas"]/a')->length);
+        $this->assertSame(4, $xpath->query('//nav[@aria-label="Tab Monitoring Order Prioritas"]/a')->length);
         $this->assertSame('priority-tab-issues', $xpath->query('//nav[@aria-label="Tab Monitoring Order Prioritas"]/a[@aria-current="page"]')->item(0)->getAttribute('id'));
         $this->assertSame(1, $xpath->query('//form//input[@name="tab" and @value="issues"]')->length);
         foreach (['branch', 'owner-group'] as $tab) {

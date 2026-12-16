@@ -23,18 +23,21 @@ class PriorityOrderController extends Controller
     {
         $filters = $request->validated();
         $base = $priorities->filtered($request->user(), $filters);
-        $report = $monitoring->summary($base);
         $activeTab = $filters['tab'] ?? 'branch';
+        $regionProgress = $activeTab === 'progress-region' ? $monitoring->progressByRegion($base) : null;
+        $report = $regionProgress ?? $monitoring->summary($base);
         $branchOwners = $activeTab === 'owner-group' ? $ownerGroups->summary($base) : null;
         $query = (clone $base)->with('assignedBranch');
         if ($activeTab === 'issues') {
             $query = $monitoring->updatedOrders($query);
         }
-        $orders = $query->orderBy('id_branches')->orderBy('task_bima')->orderBy('no_tq_sc_id')->orderBy('id_work_orders')->paginate(25)->withQueryString();
+        $orders = $regionProgress === null
+            ? $query->orderBy('id_branches')->orderBy('task_bima')->orderBy('no_tq_sc_id')->orderBy('id_work_orders')->paginate(25)->withQueryString()
+            : null;
         $issueUpdates = $activeTab === 'issues' ? $monitoring->operationalUpdates($orders->getCollection()) : collect();
         $permissions = ScopedOrderListPermissions::for($request->user());
 
-        return view('priorities.monitoring', ['report' => $report, 'branchOwners' => $branchOwners, 'orders' => $orders, 'filters' => $filters, 'activeTab' => $activeTab, 'issueUpdates' => $issueUpdates,
+        return view('priorities.monitoring', ['report' => $report, 'regionProgress' => $regionProgress, 'branchOwners' => $branchOwners, 'orders' => $orders, 'filters' => $filters, 'activeTab' => $activeTab, 'issueUpdates' => $issueUpdates,
             'canUpdateProgress' => $permissions['update'],
             'progressOptions' => $activeTab === 'issues' && $orders->isNotEmpty() && $permissions['update'] ? ProgressStatusOption::choices() : collect(),
             'branches' => $scope->branches($request->user()), 'area' => $request->user()->role->areaScope()]);
