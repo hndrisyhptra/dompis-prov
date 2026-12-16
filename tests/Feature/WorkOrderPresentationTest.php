@@ -27,7 +27,7 @@ class WorkOrderPresentationTest extends OloTestCase
                 $this->assertSame('SURVEY', trim($xpath->query('//td[@class="wo-progress-cell"]')->item(0)->textContent));
                 $this->assertSame('Review Order TSQ-STARTWORK', trim($xpath->query('//td[@class="bima-order-status"]')->item(0)->textContent));
                 $response->assertSee('title="Detail Order"', false)->assertSee(route('work-orders.show', $order));
-                foreach (['Update Progress' => 'progress', 'Kendala' => 'issue', 'Close' => 'close'] as $label => $action) {
+                foreach (['Update Progress &amp; Kendala' => 'progress', 'Close' => 'close'] as $label => $action) {
                     $response->assertSee('title="'.$label.'"', false)->assertSee('data-tooltip="'.$label.'"', false)
                         ->assertSee(route('work-orders.action.edit', [$order, $action]));
                 }

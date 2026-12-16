@@ -28,13 +28,17 @@ class WorkOrderActionPagesTest extends OloTestCase
         return $actor;
     }
 
-    public function test_all_area_and_branch_operators_get_separate_forms_with_exact_options_and_detail_without_progress_form(): void
+    public function test_all_area_and_branch_operators_can_use_the_combined_form_and_separate_close(): void
     {
         $order = $this->order();
         foreach ([Role::SuperAdmin, Role::AreaCoordinator, Role::AreaAdmin, Role::AreaHd, Role::BranchAdmin, Role::BranchHd, Role::TeamLeader] as $role) {
             $this->actingAs($this->branchActor($role));
             $detail = $this->get(route('work-orders.show', $order))->assertOk()->assertSee('Detail Order')->assertSee('Referensi BIMA')->assertSee('Detail sumber order')->assertDontSee('name="progress_category"', false);
             $list = $this->get(route('work-orders.index'))->assertOk()->assertSee('title="Detail Order"', false)->assertSee(route('work-orders.show', $order));
+            $legacyIssueUrl = route('work-orders.action.edit', [$order, 'issue']);
+            $detail->assertDontSee($legacyIssueUrl);
+            $list->assertDontSee($legacyIssueUrl);
+            $this->get($legacyIssueUrl)->assertRedirect(route('work-orders.action.edit', [$order, 'progress']));
             foreach (WorkOrderActions::MODES as $mode => $definition) {
                 $url = route('work-orders.action.edit', [$order, $mode]);
                 $list->assertSee($url);
@@ -43,7 +47,7 @@ class WorkOrderActionPagesTest extends OloTestCase
                 @$dom->loadHTML($page->getContent());
                 $xpath = new DOMXPath($dom);
                 $values = [];
-                foreach ($xpath->query('//select[@name="progress_category"]/option') as $option) {
+                foreach ($xpath->query('//select[@name="progress_category"]//option') as $option) {
                     if ($option->getAttribute('value') !== '') {
                         $values[] = $option->getAttribute('value');
                     }
@@ -76,7 +80,7 @@ class WorkOrderActionPagesTest extends OloTestCase
         foreach (['CANCEL', 'HOLD', 'BUTUH QE', 'PERIZINAN'] as $category) {
             $order = $this->order('ISSUE-'.$category);
             $before = $order->only(['status_order', 'task_bima', 'status_bima', 'source_snapshot_hash', 'tgl_ps']);
-            $this->patch(route('work-orders.action.update', [$order, 'issue']), ['revision' => 0, 'progress_category' => $category, 'notes' => 'Detail '.$category])->assertSessionHasNoErrors()->assertRedirect(route('work-orders.show', $order));
+            $this->patch(route('work-orders.action.update', [$order, 'progress']), ['revision' => 0, 'progress_category' => $category, 'notes' => 'Detail '.$category])->assertSessionHasNoErrors()->assertRedirect(route('work-orders.show', $order));
             $this->assertSame($category, $order->fresh()->progress_category);
             $this->assertSame($category === 'CANCEL' ? 'CANCELLED' : 'BLOCKED', $order->fresh()->operational_status);
             $issue = $order->issues()->sole();
@@ -85,7 +89,7 @@ class WorkOrderActionPagesTest extends OloTestCase
             $this->assertSame($category === 'CANCEL' ? 'cancel' : 'kendala', ProgressSummary::bucket($order->fresh()));
             $this->assertFalse($order->fresh()->isPsEligible());
             if ($category !== 'CANCEL') {
-                $this->patch(route('work-orders.action.update', [$order, 'issue']), ['revision' => 1, 'progress_category' => $category, 'notes' => 'Tindak lanjut '.$category])->assertSessionHasNoErrors();
+                $this->patch(route('work-orders.action.update', [$order, 'progress']), ['revision' => 1, 'progress_category' => $category, 'notes' => 'Tindak lanjut '.$category])->assertSessionHasNoErrors();
                 $this->assertSame('Tindak lanjut '.$category, $issue->notes()->sole()->note);
             }
         }

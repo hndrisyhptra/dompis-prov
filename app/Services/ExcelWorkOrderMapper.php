@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Support\OrderAging;
 use InvalidArgumentException;
 
 class ExcelWorkOrderMapper
@@ -112,7 +111,7 @@ class ExcelWorkOrderMapper
                 $modifiedDate = null;
             }
             if ($modifiedDate !== null) {
-                $source[OrderAging::MODIFIED_KEY] = $modifiedDate;
+                $source['bima_date_modified'] = $modifiedDate;
             }
         }
         ksort($source);

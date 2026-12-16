@@ -1,16 +1,20 @@
 @extends('layouts.app')
 @section('title', $definition['label'])
 @section('content')
-@php($manageOwnerGroups = $masterType === 'owner-groups')
+@php
+    $manageOwnerGroups = $masterType === 'owner-groups';
+    $progressDescriptions = $masterType === 'progress-descriptions';
+    $nameOnly = $manageOwnerGroups || $progressDescriptions;
+@endphp
 <div class="page-heading master-heading">
-    <div><div class="eyebrow">Master Data</div><h1>{{ $manageOwnerGroups ? 'Manage Owner Grup' : $definition['label'] }}</h1><p class="muted">{{ $manageOwnerGroups ? 'Kelola daftar kelompok yang tersedia di Mapping Owner Grup.' : (isset($definition['value']) ? 'Kelola aturan klasifikasi order berdasarkan nilai sumber BIMA yang sesuai.' : 'Kelola referensi lokasi untuk mendukung distribusi Work Order.') }}</p></div>
+    <div><div class="eyebrow">Master Data</div><h1>{{ $manageOwnerGroups ? 'Manage Owner Grup' : $definition['label'] }}</h1><p class="muted">{{ $progressDescriptions ? 'Kelola pilihan keterangan pada formulir Update Progress & Kendala.' : ($manageOwnerGroups ? 'Kelola daftar kelompok yang tersedia di Mapping Owner Grup.' : (isset($definition['value']) ? 'Kelola aturan klasifikasi order berdasarkan nilai sumber BIMA yang sesuai.' : 'Kelola referensi lokasi untuk mendukung distribusi Work Order.')) }}</p></div>
     <x-master-action :href="route('master-data.create', $masterType)" :tooltip="'Tambahkan '.$definition['label'].' baru'" icon="plus" variant="primary">Tambah {{ $definition['label'] }}</x-master-action>
 </div>
 <section class="panel gap-top master-list">
-    <div class="panel-head master-list-heading"><div><h2>Daftar {{ $definition['label'] }}</h2><p class="small muted">{{ number_format($records->total()) }} data sesuai filter</p></div><span class="badge">{{ $manageOwnerGroups ? 'Kelompok Owner Grup' : (isset($definition['value']) ? 'Aturan klasifikasi' : ($masterType === 'service-areas' ? 'Mapping STO' : 'Referensi lokasi')) }}</span></div>
+    <div class="panel-head master-list-heading"><div><h2>Daftar {{ $definition['label'] }}</h2><p class="small muted">{{ number_format($records->total()) }} data sesuai filter</p></div>@unless($progressDescriptions)<span class="badge">{{ $manageOwnerGroups ? 'Kelompok Owner Grup' : (isset($definition['value']) ? 'Aturan klasifikasi' : ($masterType === 'service-areas' ? 'Mapping STO' : 'Referensi lokasi')) }}</span>@endunless</div>
     <form class="filters master-filters" method="GET" data-loading="Memuat data…">
-        <div class="master-search"><label for="q">Cari {{ $definition['label'] }}</label><input id="q" name="q" value="{{ request('q') }}" maxlength="100" placeholder="{{ $manageOwnerGroups ? 'Nama kelompok…' : (isset($definition['value']) ? 'Kunci atau kategori mapping…' : 'Kode atau nama…') }}"></div>
-        @unless($manageOwnerGroups)<div><label for="status">Status</label><select id="status" name="status"><option value="">Semua status</option><option value="active" @selected(request('status')==='active')>Aktif</option><option value="inactive" @selected(request('status')==='inactive')>Nonaktif</option></select></div>@endunless
+        <div class="master-search"><label for="q">Cari {{ $definition['label'] }}</label><input id="q" name="q" value="{{ request('q') }}" maxlength="100" placeholder="{{ $progressDescriptions ? 'Cari keterangan…' : ($manageOwnerGroups ? 'Nama kelompok…' : (isset($definition['value']) ? 'Kunci atau kategori mapping…' : 'Kode atau nama…')) }}"></div>
+        @unless($nameOnly)<div><label for="status">Status</label><select id="status" name="status"><option value="">Semua status</option><option value="active" @selected(request('status')==='active')>Aktif</option><option value="inactive" @selected(request('status')==='inactive')>Nonaktif</option></select></div>@endunless
         @if(in_array($masterType, ['branches','service-areas']))
             <div><label for="region">Region</label><select id="region" name="region"><option value="">Semua Region</option>@foreach($regions as $region)<option value="{{ $region->getKey() }}" @selected((string)request('region')===(string)$region->getKey())>{{ $region->name }}</option>@endforeach</select></div>
         @endif
@@ -25,18 +29,18 @@
     </form>
     <div class="table-wrap" tabindex="0" aria-label="Daftar {{ $definition['label'] }}, geser untuk melihat semua kolom">
         <table class="master-table"><thead><tr>
-            <th scope="col">{{ $definition['code_label'] ?? ($masterType === 'service-areas' ? 'Kode STO' : 'Kode') }}</th>@unless($manageOwnerGroups)<th scope="col">{{ $definition['value_label'] ?? 'Nama '.$definition['label'] }}</th>@endunless
+            <th scope="col">{{ $definition['code_label'] ?? ($masterType === 'service-areas' ? 'Kode STO' : 'Kode') }}</th>@unless($nameOnly)<th scope="col">{{ $definition['value_label'] ?? 'Nama '.$definition['label'] }}</th>@endunless
             @if(in_array($masterType, ['branches','service-areas']))<th scope="col">Region</th>@endif
             @if($masterType === 'service-areas')<th scope="col">Branch</th>@endif
-            <th scope="col">{{ $manageOwnerGroups ? 'Jumlah mapping' : 'Status' }}</th><th scope="col" class="master-actions-heading">Aksi</th>
+            @unless($progressDescriptions)<th scope="col">{{ $manageOwnerGroups ? 'Jumlah mapping' : 'Status' }}</th>@endunless<th scope="col" class="master-actions-heading">Aksi</th>
         </tr></thead><tbody>
         @forelse($records as $record)
             <tr>
                 <td><span class="master-code mono">{{ $record->{$definition['code']} }}</span></td>
-                @unless($manageOwnerGroups)<td class="strong">{{ $record->{$definition['value'] ?? 'name'} }}</td>@endunless
+                @unless($nameOnly)<td class="strong">{{ $record->{$definition['value'] ?? 'name'} }}</td>@endunless
                 @if(in_array($masterType, ['branches','service-areas']))<td>{{ $record->region?->name ?? 'Belum dipetakan' }}</td>@endif
                 @if($masterType === 'service-areas')<td>{{ $record->branch?->name ?? 'Belum dipetakan' }}</td>@endif
-                @if($manageOwnerGroups)<td>{{ number_format($record->mappings_count) }}</td>@else
+                @if($manageOwnerGroups)<td>{{ number_format($record->mappings_count) }}</td>@elseif(!$progressDescriptions)
                 <td><span class="badge master-status {{ $record->{$definition['active']} ? 'good' : 'warn' }}"><span aria-hidden="true"></span>{{ $record->{$definition['active']} ? 'Aktif' : 'Nonaktif' }}</span></td>
                 @endif
                 <td><div class="master-row-actions">
@@ -45,7 +49,7 @@
                 </div></td>
             </tr>
         @empty
-            <tr><td colspan="{{ $manageOwnerGroups ? 3 : ($masterType === 'service-areas' ? 6 : ($masterType === 'branches' ? 5 : 4)) }}"><div class="empty master-empty">
+            <tr><td colspan="{{ $progressDescriptions ? 2 : ($manageOwnerGroups ? 3 : ($masterType === 'service-areas' ? 6 : ($masterType === 'branches' ? 5 : 4))) }}"><div class="empty master-empty">
                 <span class="master-empty-icon"><x-icon name="search"/></span><h3>Belum ada {{ $definition['label'] }} sesuai filter</h3><p>Coba kata pencarian lain, reset filter, atau tambahkan data baru.</p>
                 <x-master-action :href="route('master-data.create', $masterType)" :tooltip="'Buka form tambah '.$definition['label']" icon="plus" variant="primary">Tambah {{ $definition['label'] }}</x-master-action>
             </div></td></tr>
@@ -54,5 +58,5 @@
     </div>
     <div class="master-list-footer"><span class="small muted">{{ $records->firstItem() ?? 0 }}–{{ $records->lastItem() ?? 0 }} dari {{ number_format($records->total()) }} data</span>{{ $records->links() }}</div>
 </section>
-<div class="master-footnote"><x-icon name="alert"/><p>{{ $manageOwnerGroups ? 'Kelompok yang masih dipakai Mapping Owner Grup dilindungi dari penghapusan.' : (isset($definition['value']) ? 'Mapping yang masih dipakai Work Order dilindungi dari penghapusan. Gunakan status Nonaktif untuk menghentikan aturan.' : 'Data yang masih dipakai user atau Work Order dilindungi dari penghapusan. Data yang dihapus akan diarsipkan.') }}</p></div>
+@unless($progressDescriptions)<div class="master-footnote"><x-icon name="alert"/><p>{{ $manageOwnerGroups ? 'Kelompok yang masih dipakai Mapping Owner Grup dilindungi dari penghapusan.' : (isset($definition['value']) ? 'Mapping yang masih dipakai Work Order dilindungi dari penghapusan. Gunakan status Nonaktif untuk menghentikan aturan.' : 'Data yang masih dipakai user atau Work Order dilindungi dari penghapusan. Data yang dihapus akan diarsipkan.') }}</p></div>@endunless
 @endsection

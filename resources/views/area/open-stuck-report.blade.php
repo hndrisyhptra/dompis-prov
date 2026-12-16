@@ -7,7 +7,7 @@
     <div class="panel-head dashboard-table-heading">
         <div>
             <h2 id="open-stuck-report-title">OPEN &amp; STUCK per Umur Order</h2>
-            <p class="small muted">Umur dari Date Modified · Acuan {{ $today->format('d/m/Y') }} WIB · Pilihan produk mengikuti workbook.</p>
+            <p class="small muted">Umur dari Date Created · Acuan {{ $today->format('d/m/Y') }} WIB · Pilihan produk mengikuti workbook.</p>
         </div>
         @if($report['total'])
             <div class="dashboard-table-tools">
@@ -80,5 +80,5 @@
             </tr></tfoot>
         </table>
     </div>
-    <x-dashboard-note>Rekap menghitung Work Order dengan Mapping Order OPEN atau STUCK sesuai filter. Regional mengikuti penugasan Branch pada aplikasi. Order yang belum memiliki Date Modified masuk kolom Tanggal belum terisi.</x-dashboard-note>
+    <x-dashboard-note>Rekap menghitung Work Order dengan Mapping Order OPEN atau STUCK sesuai filter. Regional mengikuti penugasan Branch pada aplikasi. Order yang belum memiliki Date Created masuk kolom Tanggal belum terisi.</x-dashboard-note>
 </section>

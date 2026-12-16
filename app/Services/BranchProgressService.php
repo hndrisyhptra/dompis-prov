@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\ProgressCategory;
 use App\Models\AuditLog;
+use App\Models\ProgressDescription;
 use App\Models\User;
 use App\Models\WorkOrder;
 use Illuminate\Support\Facades\DB;
@@ -69,6 +70,13 @@ class BranchProgressService
         }
         abort_if($order->terminal() && $oldCategory !== $category->value && ! $actor->role->areaScope(), 403, 'Koreksi order yang sudah ditutup memerlukan Admin Area.');
         $notes = trim($data['notes']);
+        if (isset($data['progress_description_id'])) {
+            $description = ProgressDescription::available() ? ProgressDescription::find($data['progress_description_id']) : null;
+            if (! $description) {
+                throw ValidationException::withMessages(['progress_description_id' => 'Keterangan ini sudah tidak tersedia. Pilih keterangan lain atau lanjutkan dengan catatan saja.']);
+            }
+            $notes = $description->name."\n".$notes;
+        }
         $isIssue = $category === ProgressCategory::Kendala || ($data['workflow_mode'] ?? null) === 'issue';
         $resolved = false;
         if (! empty($data['resolve_issues'])) {

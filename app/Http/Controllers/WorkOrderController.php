@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\WorkOrderListRequest;
+use App\Models\ProgressDescription;
 use App\Models\Region;
 use App\Models\WorkOrder;
 use App\Services\BimaTaskLogPresentation;
@@ -67,9 +68,18 @@ class WorkOrderController extends Controller
     public function editAction(Request $request, WorkOrder $workOrder, string $mode)
     {
         Gate::authorize('update', $workOrder);
-        $definition = WorkOrderActions::definition($mode);
         abort_if($workOrder->terminal() && ! $request->user()->role->areaScope() && ! ($mode === 'close' && $workOrder->progress_category === 'CLOSE'), 403, 'Koreksi order yang sudah ditutup memerlukan Admin Area.');
+        if ($mode === 'issue') {
+            return redirect()->route('work-orders.action.edit', [$workOrder, 'progress']);
+        }
 
-        return view('work-orders.action', ['order' => $workOrder->load(['assignedBranch', 'issues.notes.actor']), 'mode' => $mode, 'definition' => $definition]);
+        return view('work-orders.action', [
+            'order' => $workOrder->load(['assignedBranch', 'issues.notes.actor']),
+            'mode' => $mode,
+            'definition' => WorkOrderActions::definition($mode),
+            'progressDescriptions' => $mode === 'progress' && ProgressDescription::available()
+                ? ProgressDescription::orderBy('name')->pluck('name', 'id_progress_descriptions')
+                : collect(),
+        ]);
     }
 }

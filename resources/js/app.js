@@ -14,6 +14,20 @@ setupPasswordVisibility(document);
 setupMaterialTemplate(document);
 setupSyncPolling(document);
 
+const progressResolution = document.querySelector('[data-progress-resolution]');
+if (progressResolution) {
+    const category = document.getElementById('progress_category');
+    const checkbox = progressResolution.querySelector('input[name="resolve_issues"]');
+    const updateResolution = () => {
+        const isIssue = category.selectedOptions[0]?.hasAttribute('data-issue-category') ?? false;
+        progressResolution.hidden = isIssue;
+        checkbox.disabled = isIssue;
+        if (isIssue) checkbox.checked = false;
+    };
+    category.addEventListener('change', updateResolution);
+    updateResolution();
+}
+
 const kmlPreview = document.querySelector('[data-kml-preview]');
 if (kmlPreview) {
     Promise.all([import('leaflet'), import('./kml-map'), import('leaflet/dist/leaflet.css')])

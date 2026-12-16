@@ -37,7 +37,7 @@ class OperationsWorkspaceTest extends OloTestCase
         foreach ([Role::TeamLeader, Role::BranchHd, Role::BranchAdmin] as $role) {
             $user = $this->user($role);
             $user->branches()->attach($this->branch);
-            $this->actingAs($user)->get(route('work-orders.action.edit', [$order, 'issue']))->assertOk()->assertSee('value="HOLD"', false)->assertDontSee('value="KENDALA"', false)->assertSee('Detail kendala')->assertSee('Simpan kendala');
+            $this->actingAs($user)->get(route('work-orders.action.edit', [$order, 'progress']))->assertOk()->assertSee('value="HOLD"', false)->assertDontSee('value="KENDALA"', false)->assertSee('Detail / Catatan Progress dan Kendala')->assertSee('Simpan pembaruan');
             $close = $this->get(route('work-orders.action.edit', [$order, 'close']))->assertOk()->assertSee('value="CLOSE" selected', false)->assertSee('Ringkasan penyelesaian')->assertSee('Konfirmasi CLOSE')->assertSee('0/6 terisi');
             if ($role === Role::TeamLeader) {
                 $close->assertDontSee('data-open-devices', false);

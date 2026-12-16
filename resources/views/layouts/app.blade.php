@@ -44,7 +44,7 @@
             <details class="nav-master" @if(request()->routeIs('master-data.*')) open @endif>
                 <summary class="nav-link {{ request()->routeIs('master-data.*') ? 'active' : '' }}"><x-icon name="branches"/><span class="nav-master-label">Master Data</span><span class="nav-master-chevron" aria-hidden="true">⌄</span></summary>
                 <div class="nav-submenu" aria-label="Submenu Master Data">
-                    @foreach(['regions'=>'Region', 'branches'=>'Branch', 'service-areas'=>'Service Area', 'mapping-orders'=>'Mapping Order', 'mapping-owner-groups'=>'Mapping Owner Grup', 'owner-groups'=>'Manage Owner Grup'] as $submenu => $label)
+                    @foreach(['regions'=>'Region', 'branches'=>'Branch', 'service-areas'=>'Service Area', 'mapping-orders'=>'Mapping Order', 'mapping-owner-groups'=>'Mapping Owner Grup', 'owner-groups'=>'Manage Owner Grup', 'progress-descriptions'=>'Keterangan Update Progress'] as $submenu => $label)
                         <a class="nav-sublink {{ request()->route('masterType') === $submenu ? 'active' : '' }}" href="{{ route('master-data.index', $submenu) }}" @if(request()->route('masterType') === $submenu) aria-current="page" @endif>{{ $label }}</a>
                     @endforeach
                 </div>

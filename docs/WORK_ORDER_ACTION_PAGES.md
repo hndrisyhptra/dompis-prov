@@ -1,5 +1,13 @@
 # Detail dan halaman aksi Work Order
 
+## Pembaruan 16 Desember 2026
+
+Daftar dan Detail Work Order menampilkan satu aksi **Update Progress & Kendala**. Pilihan pada formulir dikelompokkan menjadi Progress dan Kendala. Catatan detail wajib diisi. Opsi **Keterangan** bersifat opsional dan tersedia jika daftar pada **Master Data → Keterangan Update Progress** telah diisi. Nama pilihan disalin bersama catatan saat menyimpan pembaruan, sehingga edit atau hapus pada master hanya memengaruhi pilihan berikutnya. Aksi **Close** tetap memiliki formulir sendiri untuk konfirmasi penyelesaian.
+
+Tautan lama untuk Kendala diarahkan ke formulir gabungan, sedangkan pengiriman formulir lama tetap diterima. Perubahan master mengikuti izin Master Data dan dicatat di audit log. Migrasi `2026_12_16_000025_create_progress_descriptions` hanya membuat tabel pilihan baru. Jalankan melalui proses deploy yang memiliki izin CREATE. Form pembaruan dengan catatan manual tetap dapat dipakai sebelum tabel tersedia.
+
+## Implementasi awal
+
 Discovery: Laravel 13/Blade; tabel dan kartu mobile menggunakan partial aksi yang sama, form tiga mode saat ini bercampur pada detail. Backend sudah mempunyai policy Branch, revision, issue ledger, audit dan aturan Close/PS. Pakai service yang sama, tanpa migration/env.
 
 Checklist:

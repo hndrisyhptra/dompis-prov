@@ -22,7 +22,7 @@ class MasterDataController extends Controller
         $query = $definition['model']::query()->when($filters['q'] ?? null, fn ($q, $value) => $q->where(fn ($q) => $q->where($definition['value'] ?? 'name', 'like', '%'.$value.'%')->orWhere($definition['code'], 'like', '%'.$value.'%')));
         if ($masterType === 'owner-groups') {
             $query->withCount('mappings');
-        } else {
+        } elseif (isset($definition['active'])) {
             $query->when($filters['status'] ?? null, fn ($q, $value) => $q->where($definition['active'], $value === 'active'));
         }
         if (in_array($masterType, ['branches', 'service-areas'], true)) {
@@ -82,6 +82,7 @@ class MasterDataController extends Controller
 
         $message = match ($masterType) {
             'owner-groups' => 'Kelompok Owner Grup berhasil dihapus.',
+            'progress-descriptions' => 'Keterangan berhasil dihapus dari daftar pilihan.',
             'mapping-orders', 'mapping-owner-groups' => 'Mapping yang tidak digunakan berhasil dihapus.',
             default => 'Data dihapus dari daftar aktif dan diarsipkan.',
         };
@@ -114,6 +115,7 @@ class MasterDataController extends Controller
     {
         return match ($type) {
             'owner-groups' => 'master-data.owner-group-form',
+            'progress-descriptions' => 'master-data.progress-description-form',
             'mapping-orders', 'mapping-owner-groups' => 'master-data.mapping-form',
             default => 'master-data.form',
         };
@@ -123,6 +125,11 @@ class MasterDataController extends Controller
     {
         $definition = $this->service->definition($type);
         $code = $definition['code'];
+        if ($type === 'progress-descriptions') {
+            return $request->validate(['name' => ['required', 'string', 'max:160', 'not_regex:/[\r\n]/']]
+                + ($record ? ['version' => 'required|string|size:64'] : []),
+                ['name.required' => 'Keterangan wajib diisi.', 'name.not_regex' => 'Keterangan harus satu baris.']);
+        }
         if ($type === 'owner-groups') {
             if (is_string($request->input('name'))) {
                 $request->merge(['name' => mb_strtoupper(trim($request->input('name')))]);

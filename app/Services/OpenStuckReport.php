@@ -26,7 +26,7 @@ class OpenStuckReport
     {
         $base = MappingOrderAnalyticsService::applyDetailFilters(clone $base, ['mapping_order' => 'open_stuck']);
         self::filterProducts($base);
-        [$aging, $bindings] = OrderAging::expression($today, $base);
+        [$aging, $bindings] = OrderAging::expression($today);
         $source = $base->reorder()->toBase()->select('work_orders.id_branches', 'work_orders.mapping_order')
             ->selectRaw($aging.' AS age_bucket', $bindings);
         $counts = $base->getConnection()->query()->fromSub($source, 'open_stuck_rows')
