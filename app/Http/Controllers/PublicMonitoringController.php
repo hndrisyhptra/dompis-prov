@@ -22,7 +22,7 @@ use Illuminate\Http\Request;
 class PublicMonitoringController extends Controller
 {
     private const ORDER_COLUMNS = [
-        'no_tq_sc_id', 'id_branches', 'tgl_order', 'progress_category', 'operational_status',
+        'no_tq_sc_id', 'id_branches', 'tgl_order', 'progress_category', 'progress_status_label', 'operational_status',
         'branch_completed_at', 'status_order', 'task_bima',
     ];
 

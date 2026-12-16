@@ -85,7 +85,7 @@ class PriorityMonitoringService
                 continue;
             }
             $candidate = ['text' => $event->notes, 'at' => $event->created_at, 'audit_id' => $manual[$key],
-                'label' => $event->new_progress_category ?? $event->new_status];
+                'label' => $event->new_progress_status_label ?? $event->new_progress_category ?? $event->new_status];
             $current = $updates->get($event->id_work_orders);
             $rank = fn ($value) => [$value['at']?->getTimestamp() ?? 0, $value['audit_id'] ?? 0];
             if ($current === null || $rank($candidate) > $rank($current)) {

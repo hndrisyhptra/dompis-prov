@@ -6,6 +6,7 @@ use App\Models\Branch;
 use App\Models\OwnerGroup;
 use App\Models\Region;
 use App\Services\MasterDataService;
+use App\Support\WorkOrderActions;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -82,7 +83,7 @@ class MasterDataController extends Controller
 
         $message = match ($masterType) {
             'owner-groups' => 'Kelompok Owner Grup berhasil dihapus.',
-            'progress-descriptions' => 'Keterangan berhasil dihapus dari daftar pilihan.',
+            'progress-statuses' => 'Status berhasil dihapus dari daftar pilihan.',
             'mapping-orders', 'mapping-owner-groups' => 'Mapping yang tidak digunakan berhasil dihapus.',
             default => 'Data dihapus dari daftar aktif dan diarsipkan.',
         };
@@ -99,6 +100,7 @@ class MasterDataController extends Controller
     {
         return ['masterType' => $type, 'definition' => $this->service->definition($type), 'types' => MasterDataService::TYPES,
             'categories' => $this->categories($type),
+            'progressCategories' => WorkOrderActions::MODES['progress']['categories'],
             'regions' => Region::orderBy('name')->get(), 'branches' => Branch::with('region')->orderBy('name')->get()];
     }
 
@@ -115,7 +117,7 @@ class MasterDataController extends Controller
     {
         return match ($type) {
             'owner-groups' => 'master-data.owner-group-form',
-            'progress-descriptions' => 'master-data.progress-description-form',
+            'progress-statuses' => 'master-data.progress-status-form',
             'mapping-orders', 'mapping-owner-groups' => 'master-data.mapping-form',
             default => 'master-data.form',
         };
@@ -125,10 +127,11 @@ class MasterDataController extends Controller
     {
         $definition = $this->service->definition($type);
         $code = $definition['code'];
-        if ($type === 'progress-descriptions') {
-            return $request->validate(['name' => ['required', 'string', 'max:160', 'not_regex:/[\r\n]/']]
+        if ($type === 'progress-statuses') {
+            return $request->validate(['name' => ['required', 'string', 'max:160', 'not_regex:/(?:[\r\n]|\ACLOSE(?: ON DESK)?\z)/i'],
+                'base_category' => ['required', Rule::in(array_keys(WorkOrderActions::MODES['progress']['categories']))]]
                 + ($record ? ['version' => 'required|string|size:64'] : []),
-                ['name.required' => 'Keterangan wajib diisi.', 'name.not_regex' => 'Keterangan harus satu baris.']);
+                ['name.required' => 'Nama status wajib diisi.', 'name.not_regex' => 'Gunakan nama status satu baris selain CLOSE atau CLOSE ON DESK.']);
         }
         if ($type === 'owner-groups') {
             if (is_string($request->input('name'))) {

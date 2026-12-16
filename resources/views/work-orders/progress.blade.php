@@ -1,8 +1,12 @@
 @php
 $activeIssues = $order->issues->where('status', 'OPEN');
 $locked = $order->terminal() && !auth()->user()->role->areaScope();
-$initialCategory = $mode === 'close' ? 'CLOSE' : (array_key_exists($order->progress_category ?? '', $definition['categories']) ? $order->progress_category : '');
+$initialCategory = $mode === 'close' ? 'CLOSE' : $progressStatusOptions->search(
+    fn ($option) => $option->base_category === $order->progress_category
+        && ($order->progress_status_label === null ? $option->preset_key === $order->progress_category : $option->name === $order->progress_status_label)
+);
 $selectedCategory = old('progress_category', $initialCategory);
+$isJt = is_string($selectedCategory) && $progressStatusOptions->get($selectedCategory)?->base_category === 'JT';
 $deviceComplete = collect(array_keys(\App\Services\WorkOrderDeviceService::FIELDS))->filter(fn($field) => trim($order->$field ?? '') !== '')->count();
 @endphp
 @if($locked)<div class="notice success small">Order sudah ditutup. Anda tetap dapat menambahkan catatan tanpa mengubah status atau tanggal penyelesaian.</div>@endif
@@ -15,31 +19,23 @@ $deviceComplete = collect(array_keys(\App\Services\WorkOrderDeviceService::FIELD
 <select id="progress_category" name="progress_category" required @if($errors->has('progress_category')) aria-invalid="true" @endif>
 @if($mode === 'progress')
     <option value="">Pilih status</option>
-    <optgroup label="Progress">
-        @foreach(\App\Support\WorkOrderActions::PROGRESS_CATEGORIES as $value => $label)
-            <option value="{{ $value }}" @selected($selectedCategory === $value)>{{ $label }}</option>
-        @endforeach
-    </optgroup>
-    <optgroup label="Kendala">
-        @foreach(\App\Support\WorkOrderActions::ISSUE_CATEGORIES as $value => $label)
-            <option value="{{ $value }}" data-issue-category @selected($selectedCategory === $value)>{{ $label }}</option>
-        @endforeach
-    </optgroup>
+    @foreach(['Progress' => \App\Support\WorkOrderActions::PROGRESS_CATEGORIES, 'Kendala' => \App\Support\WorkOrderActions::ISSUE_CATEGORIES] as $group => $categories)
+        @php
+            $options = $progressStatusOptions->filter(fn ($option) => isset($categories[$option->base_category]));
+        @endphp
+        @if($options->isNotEmpty())
+            <optgroup label="{{ $group }}">
+                @foreach($options as $value => $option)
+                    <option value="{{ $value }}" data-base-category="{{ $option->base_category }}" @if($group === 'Kendala') data-issue-category @endif @selected($selectedCategory === $value)>{{ $option->name }}</option>
+                @endforeach
+            </optgroup>
+        @endif
+    @endforeach
 @else
     <option value="CLOSE" selected>CLOSE</option>
 @endif
 </select>
 @error('progress_category')<p class="master-field-error">{{ $message }}</p>@enderror
-@if($progressDescriptions->isNotEmpty())
-    <label for="progress-description">Keterangan <span class="muted">· opsional</span></label>
-    <select id="progress-description" name="progress_description_id" @if($errors->has('progress_description_id')) aria-invalid="true" @endif>
-        <option value="">Pilih keterangan</option>
-        @foreach($progressDescriptions as $id => $description)
-            <option value="{{ $id }}" @selected((string) old('progress_description_id') === (string) $id)>{{ $description }}</option>
-        @endforeach
-    </select>
-@endif
-@error('progress_description_id')<p class="master-field-error">{{ $message }}</p>@enderror
 <label for="progress-notes">{{ $mode === 'close' ? 'Ringkasan penyelesaian' : 'Detail / Catatan Progress dan Kendala' }}</label>
 <textarea id="progress-notes" name="notes" required maxlength="2000" placeholder="{{ $mode === 'close' ? 'Tuliskan hasil instalasi dan pengujian lapangan…' : 'Tuliskan perkembangan pekerjaan atau kendala dan tindak lanjutnya…' }}" @if($errors->has('notes')) aria-invalid="true" @endif>{{ old('notes') }}</textarea>
 @error('notes')<p class="master-field-error">{{ $message }}</p>@enderror
@@ -51,7 +47,7 @@ $deviceComplete = collect(array_keys(\App\Services\WorkOrderDeviceService::FIELD
 @endif
 @error('resolve_issues')<p class="master-field-error">{{ $message }}</p>@enderror
 @if($mode === 'progress' && \App\Services\Boq\BoqImportService::available())
-<input type="hidden" data-boq-next-value><section class="notice gap-top" data-jt-boq-options @if($selectedCategory !== 'JT') hidden @endif><strong>RAB / BOQ · opsional</strong><p>Progress JT dapat disimpan tanpa BOQ. Upload sekarang, atau pilih Skip dulu dan unggah dari Detail Order saat RAB/BOQ sudah jadi.</p><div class="row gap-top"><button class="button primary" type="submit" name="boq_next" value="upload" @disabled($selectedCategory !== 'JT')>Simpan JT &amp; Upload RAB/BOQ</button><button class="button secondary" type="submit" name="boq_next" value="skip" @disabled($selectedCategory !== 'JT')>Simpan JT · Skip dulu</button></div></section>
+<input type="hidden" data-boq-next-value><section class="notice gap-top" data-jt-boq-options @if(! $isJt) hidden @endif><strong>RAB / BOQ · opsional</strong><p>Progress JT dapat disimpan tanpa BOQ. Upload sekarang, atau pilih Skip dulu dan unggah dari Detail Order saat RAB/BOQ sudah jadi.</p><div class="row gap-top"><button class="button primary" type="submit" name="boq_next" value="upload" @disabled(! $isJt)>Simpan JT &amp; Upload RAB/BOQ</button><button class="button secondary" type="submit" name="boq_next" value="skip" @disabled(! $isJt)>Simpan JT · Skip dulu</button></div></section>
 @endif
 <div class="form-actions progress-save-bar gap-top"><a class="button secondary" href="{{ route('work-orders.show',$order) }}" title="Kembali tanpa menyimpan">Batal</a><button class="button primary" type="submit" data-normal-progress-save>{{ $locked ? 'Tambahkan catatan' : ($mode === 'close' ? 'Konfirmasi CLOSE' : 'Simpan pembaruan') }}</button></div>
 </form>

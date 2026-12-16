@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Enums\ProgressCategory;
 use App\Models\AuditLog;
-use App\Models\ProgressDescription;
 use App\Models\User;
 use App\Models\WorkOrder;
 use Illuminate\Support\Facades\DB;
@@ -43,11 +42,12 @@ class BranchProgressService
                 'SURVEY' => 'SURVEY', 'COMPLETED' => 'CLOSE', 'CANCELLED' => 'CANCEL', default => null
             };
             $oldCategory = $order->progress_category;
-            $order->update(['progress_category' => $category, 'branch_completed_at' => $target === 'COMPLETED' ? ($order->branch_completed_at ?? now()) : null, 'operational_status' => $target, 'revision' => $revision, 'last_progress_at' => now(),
+            $oldLabel = $order->progress_status_label;
+            $order->update(['progress_category' => $category, 'progress_status_label' => null, 'branch_completed_at' => $target === 'COMPLETED' ? ($order->branch_completed_at ?? now()) : null, 'operational_status' => $target, 'revision' => $revision, 'last_progress_at' => now(),
                 'field_done_at' => in_array($target, ['FIELD_DONE', 'PENDING_VALIDATION', 'COMPLETED']) ? ($order->field_done_at ?? now()) : null,
                 'verified_at' => $target === 'COMPLETED' ? now() : null,
                 'verification_status' => $target === 'COMPLETED' ? 'VERIFIED' : 'UNVERIFIED']);
-            $order->events()->create(['id_users' => $actor->getKey(), 'old_status' => $old, 'new_status' => $target, 'old_progress_category' => $oldCategory, 'new_progress_category' => $category, 'revision' => $revision, 'notes' => $data['notes']]);
+            $order->events()->create(['id_users' => $actor->getKey(), 'old_status' => $old, 'new_status' => $target, 'old_progress_category' => $oldCategory, 'new_progress_category' => $category, 'old_progress_status_label' => $oldLabel, 'revision' => $revision, 'notes' => $data['notes']]);
             AuditLog::create(['id_users' => $actor->getKey(), 'action' => 'progress.changed', 'entity_type' => 'work_order', 'id_entity' => $order->getKey(),
                 'metadata' => ['old' => $old, 'new' => $target, 'revision' => $revision]]);
             $this->releasePsPriority($order, $actor);
@@ -70,13 +70,8 @@ class BranchProgressService
         }
         abort_if($order->terminal() && $oldCategory !== $category->value && ! $actor->role->areaScope(), 403, 'Koreksi order yang sudah ditutup memerlukan Admin Area.');
         $notes = trim($data['notes']);
-        if (isset($data['progress_description_id'])) {
-            $description = ProgressDescription::available() ? ProgressDescription::find($data['progress_description_id']) : null;
-            if (! $description) {
-                throw ValidationException::withMessages(['progress_description_id' => 'Keterangan ini sudah tidak tersedia. Pilih keterangan lain atau lanjutkan dengan catatan saja.']);
-            }
-            $notes = $description->name."\n".$notes;
-        }
+        $oldLabel = $order->progress_status_label;
+        $newLabel = $data['progress_status_label'] ?? null;
         $isIssue = $category === ProgressCategory::Kendala || ($data['workflow_mode'] ?? null) === 'issue';
         $resolved = false;
         if (! empty($data['resolve_issues'])) {
@@ -94,7 +89,7 @@ class BranchProgressService
             throw ValidationException::withMessages(['progress_category' => 'Selesaikan kendala aktif sebelum menutup order.']);
         }
         $needsIssue = $isIssue && ! $order->issues()->where('status', 'OPEN')->exists();
-        if (! $resolved && ! $needsIssue && $oldCategory === $category->value && $order->events()->first()?->notes === $notes) {
+        if (! $resolved && ! $needsIssue && $oldCategory === $category->value && $oldLabel === $newLabel && $order->events()->first()?->notes === $notes) {
             return;
         }
         $oldStatus = $order->operational_status;
@@ -102,6 +97,7 @@ class BranchProgressService
         $verified = $order->verification_status === 'VERIFIED' && $category->complete();
         $order->update([
             'progress_category' => $category->value,
+            'progress_status_label' => $newLabel,
             'operational_status' => $verified ? 'COMPLETED' : ($isIssue && $category !== ProgressCategory::Cancel ? 'BLOCKED' : $category->operationalStatus()),
             'branch_completed_at' => $category->complete() ? ($order->branch_completed_at ?? now()) : null,
             'field_done_at' => $category->complete() ? ($order->field_done_at ?? now()) : null,
@@ -110,7 +106,8 @@ class BranchProgressService
             'revision' => $revision, 'last_progress_at' => now(),
         ]);
         $order->events()->create(['id_users' => $actor->getKey(), 'old_status' => $oldStatus, 'new_status' => $order->operational_status,
-            'old_progress_category' => $oldCategory, 'new_progress_category' => $category->value, 'revision' => $revision, 'notes' => $notes]);
+            'old_progress_category' => $oldCategory, 'new_progress_category' => $category->value,
+            'old_progress_status_label' => $oldLabel, 'new_progress_status_label' => $newLabel, 'revision' => $revision, 'notes' => $notes]);
         if ($needsIssue) {
             $issue = $order->issues()->create(['id_users' => $actor->getKey(), 'category' => $category === ProgressCategory::Perizinan ? 'PERMIT' : 'OTHER', 'description' => $notes, 'pic' => mb_substr($actor->name, 0, 120)]);
             AuditLog::create(['id_users' => $actor->getKey(), 'action' => 'issue.opened', 'entity_type' => 'wo_issue', 'id_entity' => $issue->getKey(), 'metadata' => ['id_work_orders' => $order->getKey(), 'origin' => 'progress_kendala']]);

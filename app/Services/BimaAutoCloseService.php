@@ -26,9 +26,9 @@ class BimaAutoCloseService
 
                 return false;
             }
-            $before = $order->only(['progress_category', 'operational_status', 'revision', 'verification_status', 'verified_at', 'last_progress_at']);
+            $before = $order->only(['progress_category', 'progress_status_label', 'operational_status', 'revision', 'verification_status', 'verified_at', 'last_progress_at']);
             $openIssues = $order->issues()->where('status', 'OPEN')->count();
-            $changes = ['progress_category' => 'CLOSE', 'operational_status' => $order->operational_status === 'COMPLETED' ? 'COMPLETED' : 'FIELD_DONE',
+            $changes = ['progress_category' => 'CLOSE', 'progress_status_label' => null, 'operational_status' => $order->operational_status === 'COMPLETED' ? 'COMPLETED' : 'FIELD_DONE',
                 'revision' => $order->revision + 1, 'last_progress_at' => now(), 'updated_at' => now()];
             if ($order->operational_status !== 'COMPLETED') {
                 $changes += ['verification_status' => 'UNVERIFIED', 'verified_at' => null];
@@ -37,7 +37,7 @@ class BimaAutoCloseService
             DB::table('work_orders')->where('id_work_orders', $order->getKey())->update($changes);
             $order->refresh();
             $order->events()->create(['id_users' => $actor->getKey(), 'old_status' => $before['operational_status'], 'new_status' => $order->operational_status,
-                'old_progress_category' => $before['progress_category'], 'new_progress_category' => 'CLOSE', 'revision' => $order->revision,
+                'old_progress_category' => $before['progress_category'], 'old_progress_status_label' => $before['progress_status_label'], 'new_progress_category' => 'CLOSE', 'revision' => $order->revision,
                 'notes' => 'Penyesuaian otomatis CLOSE berdasarkan status BIMA: '.$order->status_order.'. Waktu riwayat adalah waktu penyesuaian, bukan tanggal selesai historis. Kendala aktif tetap tersimpan.']);
             AuditLog::create(['id_users' => $actor->getKey(), 'action' => 'progress.auto_closed_from_bima', 'entity_type' => 'work_order', 'id_entity' => $order->getKey(),
                 'metadata' => ['origin' => $syncJobId ? 'inbound' : 'backfill', 'id_sync_jobs' => $syncJobId, 'status_order' => $order->status_order,

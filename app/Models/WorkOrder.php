@@ -87,7 +87,7 @@ class WorkOrder extends Model
 
     public function progressLabel(): string
     {
-        return $this->progress_category ?? match ($this->operational_status) {
+        return $this->progress_status_label ?? $this->progress_category ?? match ($this->operational_status) {
             'NEW' => 'Belum diperbarui', 'ASSIGNED' => 'Ditugaskan', 'IN_PROGRESS' => 'Dalam pengerjaan',
             'BLOCKED' => 'Kendala', 'FIELD_DONE' => 'Selesai lapangan', 'PENDING_VALIDATION' => 'Menunggu validasi',
             'COMPLETED' => 'Selesai tervalidasi', 'CANCELLED' => 'Dibatalkan', default => $this->operational_status,

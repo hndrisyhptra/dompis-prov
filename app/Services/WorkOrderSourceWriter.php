@@ -76,7 +76,8 @@ class WorkOrderSourceWriter
             $oldBranch = Branch::withTrashed()->whereKey($routingBefore['id_branches'])->value('name') ?? 'Belum ditugaskan';
             $newBranch = Branch::whereKey($branch)->value('name');
             $order->events()->create(['id_users' => $job->id_users, 'old_status' => $order->operational_status, 'new_status' => $order->operational_status,
-                'old_progress_category' => $order->progress_category, 'new_progress_category' => $order->progress_category, 'revision' => $order->revision,
+                'old_progress_category' => $order->progress_category, 'new_progress_category' => $order->progress_category,
+                'old_progress_status_label' => $order->progress_status_label, 'new_progress_status_label' => $order->progress_status_label, 'revision' => $order->revision,
                 'notes' => 'Penugasan Branch mengikuti import BIMA terbaru: '.$oldBranch.' → '.$newBranch
                     .'. STO: '.($routingBefore['sto'] ?: '—').' → '.($order->sto ?: '—').'. Riwayat progress dan catatan sebelumnya tetap tersimpan.']);
         }

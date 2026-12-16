@@ -7,7 +7,7 @@ use App\Models\Branch;
 use App\Models\MappingOrder;
 use App\Models\MappingOwnergrup;
 use App\Models\OwnerGroup;
-use App\Models\ProgressDescription;
+use App\Models\ProgressStatusOption;
 use App\Models\Region;
 use App\Models\ServiceArea;
 use App\Models\User;
@@ -26,7 +26,7 @@ class MasterDataService
         'service-areas' => ['label' => 'Service Area', 'model' => ServiceArea::class, 'code' => 'workzone', 'active' => 'is_active'],
         'mapping-orders' => ['label' => 'Mapping Order', 'model' => MappingOrder::class, 'code' => 'status_order', 'active' => 'active', 'value' => 'mapping_order', 'code_label' => 'Status Order', 'value_label' => 'Kategori Mapping'],
         'owner-groups' => ['label' => 'Kelompok Owner Grup', 'model' => OwnerGroup::class, 'code' => 'name', 'code_label' => 'Kelompok Owner Grup'],
-        'progress-descriptions' => ['label' => 'Keterangan Update Progress', 'model' => ProgressDescription::class, 'code' => 'name', 'code_label' => 'Keterangan'],
+        'progress-statuses' => ['label' => 'Status Progress atau Kendala', 'model' => ProgressStatusOption::class, 'code' => 'name', 'code_label' => 'Nama status'],
         'mapping-owner-groups' => ['label' => 'Mapping Owner Grup', 'model' => MappingOwnergrup::class, 'code' => 'owner_grup', 'active' => 'active', 'value' => 'kelompok_ownergrup', 'code_label' => 'Owner Grup', 'value_label' => 'Kelompok Owner Grup']];
 
     public const ORDER_CATEGORIES = ['OPEN', 'STUCK', 'PS', 'CANCLWORK'];
@@ -34,7 +34,6 @@ class MasterDataService
     public function definition(string $type): array
     {
         abort_unless(isset(self::TYPES[$type]), 404);
-        abort_if($type === 'progress-descriptions' && ! ProgressDescription::available(), 503, 'Master Keterangan Update Progress belum tersedia. Jalankan migrasi terlebih dahulu.');
 
         return self::TYPES[$type];
     }
@@ -58,7 +57,7 @@ class MasterDataService
                 'Work Order' => $this->stoOrders($record->workzone)->count(), 'Referensi routing' => DB::table('branch_mappings')->whereRaw('UPPER(TRIM(sto_code)) = ?', [strtoupper($record->workzone)])->count()],
             'mapping-orders' => ['Work Order' => WorkOrder::where(fn ($q) => $q->where('id_mapping_order', $id)->orWhereIn('status_order', $this->orderKeys($record->status_order)))->count()],
             'owner-groups' => ['Mapping Owner Grup' => $record->mappings()->count()],
-            'progress-descriptions' => [],
+            'progress-statuses' => [],
             'mapping-owner-groups' => ['Work Order' => WorkOrder::whereRaw(DB::getDriverName() === 'mysql' ? 'BINARY owner_grup = BINARY ?' : 'owner_grup = ?', [$record->owner_grup])->count()],
         }, fn ($count) => $count > 0);
     }
@@ -75,8 +74,8 @@ class MasterDataService
             if ($type === 'owner-groups') {
                 return $this->saveOwnerGroup($actor, $data, $id);
             }
-            if ($type === 'progress-descriptions') {
-                return $this->saveProgressDescription($actor, $data, $id);
+            if ($type === 'progress-statuses') {
+                return $this->saveProgressStatus($actor, $data, $id);
             }
             if (isset($definition['value'])) {
                 return $this->saveMapping($actor, $type, $data, $id);
@@ -161,7 +160,7 @@ class MasterDataService
             AuditLog::create(['id_users' => $actor->getKey(), 'action' => 'master_data.deleted', 'entity_type' => $type, 'id_entity' => $id,
                 'metadata' => ['before' => $before, 'deletion' => match ($type) {
                     'owner-groups' => 'delete_unused_group',
-                    'progress-descriptions' => 'delete_description',
+                    'progress-statuses' => 'delete_progress_status',
                     'mapping-orders', 'mapping-owner-groups' => 'delete_unused_mapping',
                     default => 'soft_delete',
                 }]]);
@@ -188,23 +187,23 @@ class MasterDataService
         return $group;
     }
 
-    private function saveProgressDescription(User $actor, array $data, ?int $id): ProgressDescription
+    private function saveProgressStatus(User $actor, array $data, ?int $id): ProgressStatusOption
     {
-        $description = $id ? ProgressDescription::lockForUpdate()->findOrFail($id) : new ProgressDescription;
+        $status = $id ? ProgressStatusOption::lockForUpdate()->findOrFail($id) : new ProgressStatusOption;
         if ($id) {
-            abort_unless(hash_equals($this->version($description), $data['version']), 409, 'Data sudah berubah. Muat ulang halaman sebelum menyimpan.');
+            abort_unless(hash_equals($this->version($status), $data['version']), 409, 'Data sudah berubah. Muat ulang halaman sebelum menyimpan.');
         }
-        if (ProgressDescription::whereRaw('LOWER(name) = LOWER(?)', [$data['name']])->when($id, fn ($query) => $query->whereKeyNot($id))->exists()) {
-            throw ValidationException::withMessages(['name' => 'Keterangan sudah digunakan.']);
+        if (ProgressStatusOption::whereRaw('LOWER(name) = LOWER(?)', [$data['name']])->when($id, fn ($query) => $query->whereKeyNot($id))->exists()) {
+            throw ValidationException::withMessages(['name' => 'Nama status sudah digunakan.']);
         }
 
-        $before = $description->exists ? $description->getAttributes() : null;
-        $description->fill(['name' => $data['name']])->save();
+        $before = $status->exists ? $status->getAttributes() : null;
+        $status->fill(['name' => $data['name'], 'base_category' => $data['base_category']])->save();
         AuditLog::create(['id_users' => $actor->getKey(), 'action' => 'master_data.'.($before ? 'updated' : 'created'),
-            'entity_type' => 'progress-descriptions', 'id_entity' => $description->getKey(),
-            'metadata' => ['before' => $before, 'after' => $description->getAttributes()]]);
+            'entity_type' => 'progress-statuses', 'id_entity' => $status->getKey(),
+            'metadata' => ['before' => $before, 'after' => $status->getAttributes()]]);
 
-        return $description;
+        return $status;
     }
 
     private function orderKeys(string $key): array

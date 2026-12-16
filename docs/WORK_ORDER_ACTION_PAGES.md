@@ -2,9 +2,11 @@
 
 ## Pembaruan 16 Desember 2026
 
-Daftar dan Detail Work Order menampilkan satu aksi **Update Progress & Kendala**. Pilihan pada formulir dikelompokkan menjadi Progress dan Kendala. Catatan detail wajib diisi. Opsi **Keterangan** bersifat opsional dan tersedia jika daftar pada **Master Data → Keterangan Update Progress** telah diisi. Nama pilihan disalin bersama catatan saat menyimpan pembaruan, sehingga edit atau hapus pada master hanya memengaruhi pilihan berikutnya. Aksi **Close** tetap memiliki formulir sendiri untuk konfirmasi penyelesaian.
+Daftar dan Detail Work Order menyediakan satu aksi **Update Progress & Kendala**. Pilihan status diisi dari **Master Data → Status Progress atau Kendala**. Pengelola dapat menambah, mengedit, atau menghapus pilihan. Kategori acuan mengatur perilaku dan rekap, misalnya status yang mengacu pada HOLD menghasilkan kendala aktif. Catatan detail wajib diisi sebagai teks bebas. Aksi **Close** tetap memakai formulir konfirmasi penyelesaian sendiri.
 
-Tautan lama untuk Kendala diarahkan ke formulir gabungan, sedangkan pengiriman formulir lama tetap diterima. Perubahan master mengikuti izin Master Data dan dicatat di audit log. Migrasi `2026_12_16_000025_create_progress_descriptions` hanya membuat tabel pilihan baru. Jalankan melalui proses deploy yang memiliki izin CREATE. Form pembaruan dengan catatan manual tetap dapat dipakai sebelum tabel tersedia.
+Nama status yang dipakai disimpan bersama Work Order dan riwayat. Perubahan master berlaku pada pilihan berikutnya. Impor BIMA yang mengubah kategori mengakhiri status manual saat ini dan tetap menyimpan riwayatnya. Tautan lama Kendala mengarah ke formulir gabungan. Perubahan master mengikuti izin Master Data dan dicatat di audit log.
+
+Jalankan migrasi `2026_12_16_000026_create_progress_status_options` melalui proses deploy yang memiliki izin CREATE dan ALTER. Migrasi mengisi pilihan standar dan menambah kolom untuk menyimpan salinan nama status. Tabel daftar keterangan lama tetap tersimpan, dan catatan Work Order yang sudah tercatat tidak perlu dikonversi.
 
 ## Implementasi awal
 

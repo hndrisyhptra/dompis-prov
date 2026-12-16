@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\WorkOrderListRequest;
-use App\Models\ProgressDescription;
+use App\Models\ProgressStatusOption;
 use App\Models\Region;
 use App\Models\WorkOrder;
 use App\Services\BimaTaskLogPresentation;
@@ -30,7 +30,7 @@ class WorkOrderController extends Controller
             // Apply the same queue before pagination; never return an unscoped dashboard list.
             // This read-only fragment does not render bookmarks, source JSON or issue counts.
             $query = (clone $base)->select(array_map(fn ($column) => 'work_orders.'.$column, [
-                'id_work_orders', 'id_branches', 'no_tq_sc_id', 'sto', 'nama_olo', 'progress_category', 'operational_status',
+                'id_work_orders', 'id_branches', 'no_tq_sc_id', 'sto', 'nama_olo', 'progress_category', 'progress_status_label', 'operational_status',
                 'status_order', 'task_bima', 'status_bima', 'tgl_order', 'tgl_ps', 'mapping_order',
             ]))->with('assignedBranch');
             $queues->apply($query, $queue, $today);
@@ -77,9 +77,7 @@ class WorkOrderController extends Controller
             'order' => $workOrder->load(['assignedBranch', 'issues.notes.actor']),
             'mode' => $mode,
             'definition' => WorkOrderActions::definition($mode),
-            'progressDescriptions' => $mode === 'progress' && ProgressDescription::available()
-                ? ProgressDescription::orderBy('name')->pluck('name', 'id_progress_descriptions')
-                : collect(),
+            'progressStatusOptions' => $mode === 'progress' ? ProgressStatusOption::choices() : collect(),
         ]);
     }
 }

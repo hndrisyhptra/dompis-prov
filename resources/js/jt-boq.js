@@ -5,8 +5,9 @@ export function setupJtBoq(root) {
     const category = form.querySelector('#progress_category');
     const save = form.querySelector('[data-normal-progress-save]');
     const next = form.querySelector('[data-boq-next-value]');
+    const isJt = () => (category.selectedOptions?.[0]?.dataset?.baseCategory ?? category.value) === 'JT';
     function update() {
-        const jt = category.value === 'JT';
+        const jt = isJt();
         options.hidden = !jt;
         options.querySelectorAll('button').forEach(button => { button.disabled = !jt; });
         save.hidden = jt;
@@ -17,7 +18,7 @@ export function setupJtBoq(root) {
     form.addEventListener('submit', event => {
         if (event.defaultPrevented) return;
         // Preserve intent when the existing loading handler disables named submit buttons.
-        if (category.value === 'JT' && event.submitter?.name === 'boq_next') {
+        if (isJt() && event.submitter?.name === 'boq_next') {
             next.name = 'boq_next';
             next.value = event.submitter.value;
         } else next.removeAttribute('name');

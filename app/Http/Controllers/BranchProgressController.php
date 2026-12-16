@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\ProgressCategory;
 use App\Models\AuditLog;
+use App\Models\ProgressStatusOption;
 use App\Models\WoIssue;
 use App\Models\WorkOrder;
 use App\Services\BranchProgressService;
@@ -21,13 +22,22 @@ class BranchProgressController extends Controller
     {
         Gate::authorize('update', $workOrder);
         $definition = WorkOrderActions::definition($mode);
-        $category = $request->input('progress_category');
-        $isIssue = $mode === 'issue' || ($mode === 'progress' && is_string($category) && isset(WorkOrderActions::ISSUE_CATEGORIES[$category]));
-        $data = $request->validate(['revision' => 'required|integer|min:0', 'progress_category' => ['required', Rule::in(array_keys($definition['categories']))],
-            'notes' => 'required|string|max:2000', 'progress_description_id' => ['nullable', 'integer', 'min:1', Rule::prohibitedIf($mode === 'close')],
+        $selection = $request->input('progress_category');
+        $choices = $mode === 'close' ? collect() : ProgressStatusOption::choices()
+            ->filter(fn ($option) => isset($definition['categories'][$option->base_category]));
+        $option = is_string($selection) ? $choices->get($selection) : null;
+        $category = $mode === 'close' ? 'CLOSE' : $option?->base_category;
+        $isIssue = isset(WorkOrderActions::ISSUE_CATEGORIES[$category]);
+        $data = $request->validate(['revision' => 'required|integer|min:0', 'progress_category' => ['required', 'string', Rule::in($mode === 'close' ? ['CLOSE'] : $choices->keys()->all())],
+            'notes' => 'required|string|max:2000',
             'boq_next' => ['nullable', Rule::in(['upload', 'skip']), Rule::prohibitedIf($mode !== 'progress' || $category !== 'JT')], 'operational_status' => 'prohibited', 'resolve_issues' => ['sometimes', 'boolean', Rule::prohibitedIf($isIssue)]],
             ['progress_category.in' => 'Status tidak tersedia pada halaman ini.', 'notes.required' => $isIssue ? 'Detail kendala wajib diisi.' : 'Catatan pembaruan wajib diisi.']);
-        $service->update($request->user(), $workOrder, $data + ['workflow_mode' => $isIssue ? 'issue' : $mode]);
+        $data['progress_category'] = $category;
+        $statusLabel = $option && ($option->preset_key !== $category || $option->name !== $definition['categories'][$category])
+            ? $option->name : null;
+        $service->update($request->user(), $workOrder, $data + [
+            'workflow_mode' => $isIssue ? 'issue' : $mode, 'progress_status_label' => $statusLabel,
+        ]);
 
         if (($data['boq_next'] ?? null) === 'upload' && $data['progress_category'] === 'JT') {
             return redirect()->route('boqs.create', $workOrder)->with('status', 'Progress JT tersimpan. RAB/BOQ opsional dan dapat diunggah belakangan.');
