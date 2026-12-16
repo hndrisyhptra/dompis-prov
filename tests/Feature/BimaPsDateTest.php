@@ -153,7 +153,8 @@ class BimaPsDateTest extends OloTestCase
         $this->assertSame('2026-10-27', $order->fresh()->tgl_ps->toDateString());
         $this->import([$this->bimaRow(modified: '2026-10-29', status: 'Site Survey-STARTWORK')]);
         $sameNonPs = $this->import([$this->bimaRow(modified: '2026-10-30', status: 'Site Survey-STARTWORK')]);
-        $this->assertSame(1, $sameNonPs->stats['unchanged']);
+        $this->assertSame(1, $sameNonPs->stats['updated']);
+        $this->assertSame('2026-10-30', $order->fresh()->source_bima_fields['bima_date_modified']);
         $this->assertSame('2026-10-27', $order->fresh()->tgl_ps->toDateString());
         $this->assertSame('CLOSE', $order->fresh()->progress_category);
         $this->assertSame($revision, $order->fresh()->revision);

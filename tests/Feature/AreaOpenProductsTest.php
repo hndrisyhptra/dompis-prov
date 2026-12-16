@@ -48,7 +48,7 @@ class AreaOpenProductsTest extends OloTestCase
             $dom = new DOMDocument;
             @$dom->loadHTML('<?xml encoding="UTF-8">'.$page->getContent());
             $xpath = new DOMXPath($dom);
-            $this->assertSame(['Progress', 'Owner Group', 'Ach PS', 'Mapping Order'], array_map(
+            $this->assertSame(['Progress', 'Owner Group', 'Ach PS', 'Mapping Order', 'OPEN & STUCK'], array_map(
                 fn ($node) => trim($node->textContent),
                 iterator_to_array($xpath->query('//nav[@aria-label="Tab dashboard Area"]/a')),
             ));

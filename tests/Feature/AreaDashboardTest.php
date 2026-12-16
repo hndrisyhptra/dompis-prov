@@ -27,7 +27,7 @@ class AreaDashboardTest extends OloTestCase
         $dom = new DOMDocument;
         @$dom->loadHTML($page->getContent());
         $xpath = new DOMXPath($dom);
-        $this->assertSame(4, $xpath->query('//nav[@aria-label="Tab dashboard Area"]/a')->length);
+        $this->assertSame(5, $xpath->query('//nav[@aria-label="Tab dashboard Area"]/a')->length);
         $this->assertSame('area-tab-owner-group', $xpath->query('//nav[@aria-label="Tab dashboard Area"]/a[@aria-current="page"]')->item(0)->getAttribute('id'));
         $progressUrl = $xpath->query('//a[@id="area-tab-progress"]')->item(0)->getAttribute('href');
         parse_str(parse_url($progressUrl, PHP_URL_QUERY), $query);

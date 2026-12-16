@@ -13,9 +13,11 @@ use RuntimeException;
 
 class OrderMappingReferenceService
 {
-    public function reference(): array
+    public function reference(bool $workbookSupplement = false): array
     {
-        return json_decode(file_get_contents(database_path('data/order_mapping_20261020.json')), true, flags: JSON_THROW_ON_ERROR);
+        $file = $workbookSupplement ? 'order_mapping_20261216_supplement.json' : 'order_mapping_20261020.json';
+
+        return json_decode(file_get_contents(database_path('data/'.$file)), true, flags: JSON_THROW_ON_ERROR);
     }
 
     public function apply(array $reference, ?User $actor = null): array

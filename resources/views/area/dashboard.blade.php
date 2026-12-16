@@ -30,7 +30,7 @@
     <button class="button primary" type="submit">Terapkan</button><a class="button secondary" href="{{ route(request()->routeIs('public.*') ? 'public.dashboard' : 'area.dashboard', ['tab' => $activeTab]) }}">Reset</a>
 </form><div class="area-filter-hint small muted">Rekap order bersifat akumulatif. {{ $activeTab === 'ach-ps' ? 'Pilihan bulan hanya mengatur grafik PS. ' : '' }}Klik angka untuk membuka daftar order terkait.</div></section>
 <nav class="area-dashboard-tabs gap-top" aria-label="Tab dashboard Area">
-    @foreach(['progress' => 'Progress', 'owner-group' => 'Owner Group', 'ach-ps' => 'Ach PS', 'mapping-order' => 'Mapping Order'] as $tab => $label)
+    @foreach(['progress' => 'Progress', 'owner-group' => 'Owner Group', 'ach-ps' => 'Ach PS', 'mapping-order' => 'Mapping Order', 'open-stuck' => 'OPEN & STUCK'] as $tab => $label)
     <a id="area-tab-{{ $tab }}" class="area-dashboard-tab {{ $activeTab === $tab ? 'active' : '' }}" href="{{ route(request()->routeIs('public.*') ? 'public.dashboard' : 'area.dashboard', array_replace(['month' => $month->format('Y-m')], $filters, ['tab' => $tab])) }}" @if($activeTab === $tab) aria-current="page" @endif>{{ $label }}</a>
     @endforeach
 </nav>
@@ -41,6 +41,8 @@
 @include('area.ps-achievement')
 @elseif($activeTab === 'mapping-order')
 @include('area.open-products')
+@elseif($activeTab === 'open-stuck')
+@include('area.open-stuck-report')
 @else
 @if($summary['open_issues'] || $summary['waiting_bima'] || $summary['missing_ps_date'] || $summary['future_ps_date'] || $summary['unmapped'])
 <div class="area-attention gap-top" aria-label="Perlu perhatian">

@@ -8,7 +8,7 @@ use Illuminate\Console\Command;
 
 class ApplyOrderMappingReference extends Command
 {
-    protected $signature = 'olo:apply-order-mapping {--actor= : Username administrator untuk audit}';
+    protected $signature = 'olo:apply-order-mapping {--actor= : Username administrator untuk audit} {--workbook-20261216 : Terapkan 65 aturan tambahan dari workbook 16 Desember 2026}';
 
     protected $description = 'Apply the approved BIMA mapping reference and refresh existing order classifications';
 
@@ -20,7 +20,7 @@ class ApplyOrderMappingReference extends Command
 
             return self::FAILURE;
         }
-        $stats = $service->apply($service->reference(), $actor);
+        $stats = $service->apply($service->reference((bool) $this->option('workbook-20261216')), $actor);
         $this->table(['Hasil', 'Jumlah'], collect($stats)->map(fn ($value, $key) => [$key, $value])->values()->all());
 
         return self::SUCCESS;

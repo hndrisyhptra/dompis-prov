@@ -121,6 +121,7 @@ class AreaAnalyticsService
 
         return ['mappingOrders' => $progress ? app(MappingOrderAnalyticsService::class)->summary($base, true, $filters['jenis_pekerjaan'] ?? 'all', $branches) : null,
             'openProducts' => $tab === 'mapping-order' ? app(MappingOrderAnalyticsService::class)->openByProduct($base) : null,
+            'openStuckReport' => $tab === 'open-stuck' ? app(OpenStuckReport::class)->summary($base, $today) : null,
             'psDailyTable' => $achPs ? app(DailyPsTableService::class)->build($dailyAggregates, $branches, $month, $today, ($filters['ps_view'] ?? 'recent') === 'month') : null,
             'orderMonths' => $progress ? app(OrderMonthAnalyticsService::class)->summary($base) : null,
             'ownerGroups' => $ownerGroups, 'ownerGroupFilters' => $ownerGroupFilters,

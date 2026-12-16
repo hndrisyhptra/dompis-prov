@@ -34,8 +34,12 @@ class WorkOrderListQuery
             $end = CarbonImmutable::parse($filters['ps_to'], 'Asia/Jakarta')->min(CarbonImmutable::now('Asia/Jakarta')->startOfDay());
             $query->psEligible()->where('tgl_ps', '>=', $filters['ps_from'])->where('tgl_ps', '<', $end->addDay()->toDateString());
         }
+        $openStuckReport = ! empty($filters['open_stuck_report']);
+        if ($openStuckReport) {
+            OpenStuckReport::filterProducts($query);
+        }
         if (! empty($filters['aging_bucket']) && ! empty($filters['aging_on'])) {
-            OrderAging::filter($query, $filters['aging_bucket'], $filters['aging_on']);
+            OrderAging::filter($query, $filters['aging_bucket'], $filters['aging_on'], $openStuckReport);
         }
 
         return MappingOrderAnalyticsService::applyDetailFilters($query, $filters);

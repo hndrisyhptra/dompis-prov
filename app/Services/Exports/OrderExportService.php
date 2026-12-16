@@ -48,6 +48,9 @@ class OrderExportService
         $labels[] = 'Branch: '.(! empty($filters['branch']) ? Branch::withTrashed()->find($filters['branch'])?->name : ($user->role->areaScope() ? 'Semua Branch' : 'Penugasan akun'));
         $type = $priority ? 'all' : ($filters['jenis_pekerjaan'] ?? 'NEW INSTALL');
         $labels[] = 'Jenis pekerjaan: '.($type === 'all' ? 'Semua jenis' : $type);
+        if (! empty($filters['open_stuck_report'])) {
+            $labels[] = 'Pilihan produk OPEN & STUCK, umur dari Date Modified';
+        }
         foreach (['service' => 'Layanan', 'q' => 'Pencarian', 'queue' => 'Antrean', 'owner_group' => 'Owner Group', 'mapping_order' => 'Mapping Order', 'aging_bucket' => 'Kategori umur', 'aging_on' => 'Umur per tanggal WIB', 'sto' => 'STO', 'sto_missing' => 'STO belum terisi', 'bucket' => 'Kategori progress', 'order_month' => 'Bulan order', 'ps_date' => 'Tanggal PS', 'ps_from' => 'Tanggal PS mulai', 'ps_to' => 'Tanggal PS sampai (maksimal hari ini WIB)', 'status' => 'Status', 'without_region' => 'Tanpa Region', 'unassigned' => 'Belum ditugaskan',
             'source' => 'Sumber prioritas', 'state' => 'Status monitoring', 'sort' => 'Urutan', 'bima_status' => 'Status task BIMA', 'bima_task' => 'Task BIMA', 'bima_status_missing' => 'Status BIMA kosong', 'bima_task_missing' => 'Task BIMA kosong'] as $key => $label) {
             if (isset($filters[$key]) && $filters[$key] !== '') {

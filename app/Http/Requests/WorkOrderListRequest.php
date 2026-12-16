@@ -32,6 +32,7 @@ class WorkOrderListRequest extends FormRequest
             'sto' => 'nullable|string|max:255', 'sto_missing' => 'nullable|boolean|prohibits:sto',
             'aging_bucket' => ['nullable', 'required_with:aging_on', Rule::in(array_keys(OrderAging::LABELS))],
             'aging_on' => 'nullable|required_with:aging_bucket|date_format:Y-m-d|after_or_equal:2000-01-01|before_or_equal:2100-12-31',
+            'open_stuck_report' => 'nullable|boolean',
             'bucket' => ['nullable', Rule::in([...array_keys(ProgressSummary::GROUPS), 'other', 'cndc'])],
             'without_region' => 'nullable|boolean', 'unassigned' => 'nullable|boolean', 'modal' => 'nullable|boolean',
             'ps_date' => 'nullable|date_format:Y-m-d|after_or_equal:2000-01-01|before_or_equal:2100-12-31',

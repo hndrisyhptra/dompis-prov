@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\OrderAging;
 use InvalidArgumentException;
 
 class ExcelWorkOrderMapper
@@ -50,11 +51,12 @@ class ExcelWorkOrderMapper
     {
         $data = ['source_system' => 'BIMA'];
         $source = [];
+        $usesDateModified = BimaPsDateResolver::usesDateModified(['mapping' => $mapping, 'headers' => $headers]);
         foreach (self::inputFields() as $field => $label) {
             if (empty($mapping[$field])) {
                 continue;
             }
-            if ($field === 'tgl_ps' && BimaPsDateResolver::usesDateModified(['mapping' => $mapping, 'headers' => $headers])) {
+            if ($field === 'tgl_ps' && $usesDateModified) {
                 // Resolve against the effective source status and active master after loading the existing WO.
                 continue;
             }
@@ -100,6 +102,18 @@ class ExcelWorkOrderMapper
         }
         if (! isset($data['no_tq_sc_id']) || $data['no_tq_sc_id'] === '') {
             throw new InvalidArgumentException('NO TQ/SC/ID kosong.');
+        }
+        if ($usesDateModified) {
+            $modified = $cells[(int) $mapping['tgl_ps'] - 1] ?? [];
+            try {
+                $modifiedDate = $this->dateCell($modified, $date1904, 'Date Modified');
+            } catch (InvalidArgumentException) {
+                // Ignore invalid optional dates here. PS validation runs separately.
+                $modifiedDate = null;
+            }
+            if ($modifiedDate !== null) {
+                $source[OrderAging::MODIFIED_KEY] = $modifiedDate;
+            }
         }
         ksort($source);
         $data['source_bima_fields'] = $source;

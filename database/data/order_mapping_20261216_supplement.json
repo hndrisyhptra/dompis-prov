@@ -1,0 +1,268 @@
+{
+  "source": "Order-OLO-16122026-update-Progress.xlsx",
+  "sheet": "Mapping-Order",
+  "range": "A1:B244",
+  "sha256": "9d49c6ce215b18a33bd7b6d422b5dc54bdbcaf58049b6a5dbe9f86e7d9616378",
+  "rules": [
+    {
+      "status_order": "Deactive Service IDC-STARTWORK",
+      "mapping_order": "OPEN"
+    },
+    {
+      "status_order": "Resource Allocation-COMPLETE",
+      "mapping_order": "STUCK"
+    },
+    {
+      "status_order": "Review Order Bitstream Transport-CANCLWORK",
+      "mapping_order": "CANCLWORK"
+    },
+    {
+      "status_order": "Activate Pre-Cabling-STARTWORK",
+      "mapping_order": "OPEN"
+    },
+    {
+      "status_order": "Validate Metro Disconnect-STARTWORK",
+      "mapping_order": "OPEN"
+    },
+    {
+      "status_order": "Inventory LME-COMPLETE",
+      "mapping_order": "STUCK"
+    },
+    {
+      "status_order": "Resource Allocation-CANCLWORK",
+      "mapping_order": "CANCLWORK"
+    },
+    {
+      "status_order": "Pull Drop Cable for Direct-COMPLETE",
+      "mapping_order": "STUCK"
+    },
+    {
+      "status_order": "Pull Drop Cable for Direct-STARTWORK",
+      "mapping_order": "OPEN"
+    },
+    {
+      "status_order": "Activate Metro Bitstream Transport-COMPLETE",
+      "mapping_order": "STUCK"
+    },
+    {
+      "status_order": "Validate Metro-STARTWORK",
+      "mapping_order": "OPEN"
+    },
+    {
+      "status_order": "Survey-Ondesk Manual-COMPLETE",
+      "mapping_order": "STUCK"
+    },
+    {
+      "status_order": "Inventory LME-CANCLWORK",
+      "mapping_order": "CANCLWORK"
+    },
+    {
+      "status_order": "Entry VLAN-CANCLWORK",
+      "mapping_order": "CANCLWORK"
+    },
+    {
+      "status_order": "Survey-Ondesk Manual End 1-STARTWORK",
+      "mapping_order": "OPEN"
+    },
+    {
+      "status_order": "Activate Pre-Cabling-CANCLWORK",
+      "mapping_order": "CANCLWORK"
+    },
+    {
+      "status_order": "Pickup NTE from SCM Manual-COMPLETE",
+      "mapping_order": "STUCK"
+    },
+    {
+      "status_order": "Survey On Desk-COMPLETE",
+      "mapping_order": "STUCK"
+    },
+    {
+      "status_order": "Review Order TSQ Metro Manual-CANCLWORK",
+      "mapping_order": "CANCLWORK"
+    },
+    {
+      "status_order": "Penunjukkan Waspang-STARTWORK",
+      "mapping_order": "OPEN"
+    },
+    {
+      "status_order": "Validate Metro Manual-CANCLWORK",
+      "mapping_order": "CANCLWORK"
+    },
+    {
+      "status_order": "Approval Project Management Dark Fiber-COMPLETE",
+      "mapping_order": "PS"
+    },
+    {
+      "status_order": "Site-Survey Manual-CANCLWORK",
+      "mapping_order": "CANCLWORK"
+    },
+    {
+      "status_order": "Validate Metro VPN-STARTWORK",
+      "mapping_order": "OPEN"
+    },
+    {
+      "status_order": "Validate Access VPN Disconnect-STARTWORK",
+      "mapping_order": "OPEN"
+    },
+    {
+      "status_order": "Deactivate Access VPN-STARTWORK",
+      "mapping_order": "OPEN"
+    },
+    {
+      "status_order": "Validate Metro VPN-CANCLWORK",
+      "mapping_order": "CANCLWORK"
+    },
+    {
+      "status_order": "Deactivate Access VPN-COMPLETE",
+      "mapping_order": "STUCK"
+    },
+    {
+      "status_order": "Activate PE Router-COMPLETE",
+      "mapping_order": "STUCK"
+    },
+    {
+      "status_order": "Survey-Ondesk Manual End 2-STARTWORK",
+      "mapping_order": "OPEN"
+    },
+    {
+      "status_order": "Deactivate PE Router VPN-STARTWORK",
+      "mapping_order": "OPEN"
+    },
+    {
+      "status_order": "NDE LME End 1-STARTWORK",
+      "mapping_order": "OPEN"
+    },
+    {
+      "status_order": "Pull Drop Cable-STARTWORK",
+      "mapping_order": "OPEN"
+    },
+    {
+      "status_order": "Review LME End 1-STARTWORK",
+      "mapping_order": "OPEN"
+    },
+    {
+      "status_order": "Deactivate Metro-STARTWORK",
+      "mapping_order": "OPEN"
+    },
+    {
+      "status_order": "Validate Access-CANCLWORK",
+      "mapping_order": "CANCLWORK"
+    },
+    {
+      "status_order": "Approval Survey End 1-STARTWORK",
+      "mapping_order": "OPEN"
+    },
+    {
+      "status_order": "Site Survey Manual End 2-STARTWORK",
+      "mapping_order": "OPEN"
+    },
+    {
+      "status_order": "Instalasi Kabel-STARTWORK",
+      "mapping_order": "OPEN"
+    },
+    {
+      "status_order": "Upload Berita Acara Pengawasan-STARTWORK",
+      "mapping_order": "OPEN"
+    },
+    {
+      "status_order": "ReserveIP-STARTWORK",
+      "mapping_order": "OPEN"
+    },
+    {
+      "status_order": "Review Order VPN-COMPLETE",
+      "mapping_order": "STUCK"
+    },
+    {
+      "status_order": "Site Survey Manual End 1-STARTWORK",
+      "mapping_order": "OPEN"
+    },
+    {
+      "status_order": "Review Order TSQ VULA NNI-CANCLWORK",
+      "mapping_order": "CANCLWORK"
+    },
+    {
+      "status_order": "Instalasi Kabel-CANCLWORK",
+      "mapping_order": "CANCLWORK"
+    },
+    {
+      "status_order": "Allocate New WDM-CANCLWORK",
+      "mapping_order": "CANCLWORK"
+    },
+    {
+      "status_order": "Review Order TSQ VULA NNI-STARTWORK",
+      "mapping_order": "OPEN"
+    },
+    {
+      "status_order": "Review Order Dark Fiber-STARTWORK",
+      "mapping_order": "OPEN"
+    },
+    {
+      "status_order": "BER Test WDM End 1-CANCLWORK",
+      "mapping_order": "CANCLWORK"
+    },
+    {
+      "status_order": "Testing Approval Tiang-STARTWORK",
+      "mapping_order": "OPEN"
+    },
+    {
+      "status_order": "Upload Evidence-COMPLETE",
+      "mapping_order": "STUCK"
+    },
+    {
+      "status_order": "Instalasi Switch VULA NNI-COMPLETE",
+      "mapping_order": "STUCK"
+    },
+    {
+      "status_order": "Testing Approval Tiang-COMPLETE",
+      "mapping_order": "PS"
+    },
+    {
+      "status_order": "Inventory LME End 1-STARTWORK",
+      "mapping_order": "OPEN"
+    },
+    {
+      "status_order": "Create Dashboard MRTG Metro Manual-COMPLETE",
+      "mapping_order": "STUCK"
+    },
+    {
+      "status_order": "Site Survey Manual End 1-CANCLWORK",
+      "mapping_order": "CANCLWORK"
+    },
+    {
+      "status_order": "Resource Allocation LME End 1-STARTWORK",
+      "mapping_order": "OPEN"
+    },
+    {
+      "status_order": "Activate Service-CANCLWORK",
+      "mapping_order": "CANCLWORK"
+    },
+    {
+      "status_order": "Upload Berita Acara-CANCLWORK",
+      "mapping_order": "CANCLWORK"
+    },
+    {
+      "status_order": "Review Order TSQ IP Transit-COMPLETE",
+      "mapping_order": "STUCK"
+    },
+    {
+      "status_order": "Validate Access Manual-CANCLWORK",
+      "mapping_order": "CANCLWORK"
+    },
+    {
+      "status_order": "Deactivate Access METRO Manual-CANCLWORK",
+      "mapping_order": "CANCLWORK"
+    },
+    {
+      "status_order": "Approval E2E Testing VPN-STARTWORK",
+      "mapping_order": "OPEN"
+    },
+    {
+      "status_order": "Review Order Modify Metro Manual-CANCLWORK",
+      "mapping_order": "CANCLWORK"
+    },
+    {
+      "status_order": "Activate Metro Bitstream NNI-STARTWORK",
+      "mapping_order": "OPEN"
+    }
+  ]
+}
