@@ -11,6 +11,11 @@ use Illuminate\Support\Collection;
 
 class PriorityMonitoringService
 {
+    public function activeIssueRelations(): array
+    {
+        return ['issues' => fn ($q) => $q->where('status', 'OPEN')->with('latestNote')];
+    }
+
     public function updatedOrders(Builder $base): Builder
     {
         // The uncorrelated ID subquery can use action and order/revision indexes;
@@ -25,7 +30,7 @@ class PriorityMonitoringService
 
         return $base->where(fn ($q) => $q->whereHas('issues', fn ($q) => $q->where('status', 'OPEN'))
             ->orWhereIn('work_orders.id_work_orders', $manualOrders))
-            ->with(['issues' => fn ($q) => $q->where('status', 'OPEN')->with('latestNote')]);
+            ->with($this->activeIssueRelations());
     }
 
     /** Issues and their latest notes are eager loaded for the current page only. */

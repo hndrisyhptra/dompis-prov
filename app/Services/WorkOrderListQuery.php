@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 
 class WorkOrderListQuery
 {
-    public function __construct(private BranchOrderScope $scope) {}
+    public function __construct(private BranchOrderScope $scope, private OpenStuckSnapshot $snapshots) {}
 
     public function query(User $user, array $filters): Builder
     {
@@ -35,10 +35,18 @@ class WorkOrderListQuery
             $query->psEligible()->where('tgl_ps', '>=', $filters['ps_from'])->where('tgl_ps', '<', $end->addDay()->toDateString());
         }
         if (! empty($filters['open_stuck_report'])) {
+            if ($snapshot = $this->snapshots->load()) {
+                return MappingOrderAnalyticsService::applyDetailFilters(
+                    $this->snapshots->filter($query, $snapshot, $filters),
+                    array_diff_key($filters, ['mapping_order' => true]),
+                );
+            }
             OpenStuckReport::filterProducts($query);
+            $filters['mapping_order'] ??= 'open_stuck';
         }
         if (! empty($filters['aging_bucket']) && ! empty($filters['aging_on'])) {
-            OrderAging::filter($query, $filters['aging_bucket'], $filters['aging_on']);
+            $column = ! empty($filters['open_stuck_report']) ? OpenStuckReport::modifiedColumn($query) : 'work_orders.tgl_order';
+            OrderAging::filter($query, $filters['aging_bucket'], $filters['aging_on'], $column);
         }
 
         return MappingOrderAnalyticsService::applyDetailFilters($query, $filters);

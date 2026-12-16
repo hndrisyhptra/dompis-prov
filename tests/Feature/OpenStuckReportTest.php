@@ -5,10 +5,11 @@ namespace Tests\Feature;
 use App\Models\Branch;
 use App\Models\WorkOrder;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Crypt;
 
 class OpenStuckReportTest extends OloTestCase
 {
-    public function test_workbook_product_selection_and_created_age_match_the_area_and_work_order_modal(): void
+    public function test_product_selection_and_modified_age_match_the_area_and_work_order_modal(): void
     {
         $this->travelTo(CarbonImmutable::parse('2026-12-16 09:00:00', 'Asia/Jakarta'));
         $this->branch->update(['region_id' => 1]);
@@ -23,7 +24,7 @@ class OpenStuckReportTest extends OloTestCase
         $this->order('EXCLUDED-STATUS', 'PS', 'ASTINET', '2026-12-16');
 
         $public = $this->get(route('public.dashboard', ['tab' => 'open-stuck']))->assertOk()
-            ->assertSee('OPEN &amp; STUCK per Umur Order', false)->assertSee('Umur dari Date Created');
+            ->assertSee('OPEN &amp; STUCK per Umur Order', false)->assertSee('Umur dari Date Modified');
         $report = $public->viewData('openStuckReport');
         $this->assertSame(5, $report['total']);
         $this->assertSame(['0_7' => 1, '7_14' => 1, '14_28' => 1, 'over_28' => 1, 'unknown' => 1], $report['totals']);
@@ -83,12 +84,36 @@ class OpenStuckReportTest extends OloTestCase
             ->assertViewHas('orders', fn ($orders) => $orders->pluck('no_tq_sc_id')->all() === ['BRANCH-Z']);
     }
 
+    public function test_snapshot_category_and_age_match_dashboard_and_drilldown(): void
+    {
+        $this->order('IN-WORKBOOK', 'PS', 'VPN', '2026-12-16');
+        $this->order('WORKBOOK-CANCELLED', 'STUCK', 'VPN', '2026-12-16');
+        $file = tempnam(sys_get_temp_dir(), 'open-stuck-test-');
+        config(['olo.open_stuck_snapshot_path' => $file]);
+        file_put_contents($file, Crypt::encryptString(json_encode([
+            'date' => '2026-12-16',
+            'orders' => ['wo:IN-WORKBOOK' => [
+                'id' => 'IN-WORKBOOK', 'category' => 'STUCK', 'bucket' => 'over_28', 'region' => 'JATIM',
+            ]],
+        ], JSON_THROW_ON_ERROR)));
+        try {
+            $report = $this->get(route('public.dashboard', ['tab' => 'open-stuck']))->assertOk()->viewData('openStuckReport');
+            $this->assertSame(1, $report['sections']['STUCK']['regions']['JATIM']['counts']['over_28']);
+            $this->get(route('public.orders', [
+                'open_stuck_report' => 1, 'open_stuck_region' => 'JATIM', 'mapping_order' => 'STUCK',
+                'aging_bucket' => 'over_28', 'aging_on' => '2026-12-16', 'jenis_pekerjaan' => 'all', 'modal' => 1,
+            ]))->assertOk()->assertViewHas('orders', fn ($orders) => $orders->pluck('no_tq_sc_id')->all() === ['IN-WORKBOOK']);
+        } finally {
+            unlink($file);
+        }
+    }
+
     private function order(string $id, string $status, ?string $product, ?string $created, ?Branch $branch = null): void
     {
         $order = WorkOrder::create([
             'source_system' => 'BIMA', 'no_tq_sc_id' => $id, 'id_branches' => ($branch ?? $this->branch)->getKey(),
             'jenis_pekerjaan' => 'MODIFY', 'layanan' => $product, 'tgl_order' => $created,
-            'source_snapshot_hash' => hash('sha256', $id), 'source_bima_fields' => ['bima_date_modified' => '2026-12-16'],
+            'source_snapshot_hash' => hash('sha256', $id), 'source_bima_fields' => ['bima_date_modified' => $created],
         ]);
         WorkOrder::whereKey($order->getKey())->update(['mapping_order' => $status]);
     }

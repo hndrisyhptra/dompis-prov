@@ -24,7 +24,8 @@ class WorkOrderXlsxReader
         return $name;
     }
 
-    public function read(string $path, ?string $sheetName = null, int $headerRow = 1, bool $includeFormulas = false): array
+    public function read(string $path, ?string $sheetName = null, int $headerRow = 1, bool $includeFormulas = false,
+        ?array $selectedColumns = null, int $maxRows = self::MAX_ROWS): array
     {
         if (! is_file($path) || filesize($path) > WorkOrderUpload::MAX_BYTES || $headerRow < 1 || $headerRow > 50) {
             throw new InvalidArgumentException('Gunakan file XLSX maksimal 10 MB dan baris header 1–50.');
@@ -127,6 +128,9 @@ class WorkOrderXlsxReader
                     if ($column > self::MAX_COLUMNS) {
                         throw new InvalidArgumentException('Maksimal 128 kolom per sheet.');
                     }
+                    if ($index !== $headerRow && $selectedColumns !== null && ! in_array($column - 1, $selectedColumns, true)) {
+                        continue;
+                    }
                     if (isset($cells[$column - 1])) {
                         throw new InvalidArgumentException('Alamat sel ganda pada workbook.');
                     }
@@ -177,8 +181,8 @@ class WorkOrderXlsxReader
                         throw new InvalidArgumentException('Baris header tidak tersedia.');
                     }
                     $rows[$index] = $cells;
-                    if (count($rows) > self::MAX_ROWS) {
-                        throw new InvalidArgumentException('Maksimal 10.000 order dalam satu upload.');
+                    if (count($rows) > $maxRows) {
+                        throw new InvalidArgumentException('Maksimal '.number_format($maxRows, 0, ',', '.').' order dalam satu upload.');
                     }
                 }
             }

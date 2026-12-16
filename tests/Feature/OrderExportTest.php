@@ -9,6 +9,7 @@ use App\Models\MappingOwnergrup;
 use App\Models\User;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderPriority;
+use App\Services\BranchProgressService;
 use App\Services\PriorityOrderService;
 use Carbon\Carbon;
 use DOMDocument;
@@ -81,7 +82,11 @@ class OrderExportTest extends OloTestCase
             }
             $data = array_values(array_filter($rows, fn ($key) => $key >= 7, ARRAY_FILTER_USE_KEY));
             $headers = $rows[6];
-            $this->assertSame(Schema::getColumnListing('work_orders'), $headers);
+            $expected = Schema::getColumnListing('work_orders');
+            if (str_contains($response->headers->get('Content-Disposition', ''), 'dompis-priority-orders-')) {
+                $expected[] = 'Update Progress';
+            }
+            $this->assertSame($expected, $headers);
             $ids = $data[0][0] === 'Tidak ada data sesuai filter.' ? [] : array_column($data, array_search('no_tq_sc_id', $headers, true));
             $records = $ids ? array_map(fn ($row) => array_combine($headers, $row), $data) : [];
 
@@ -89,6 +94,19 @@ class OrderExportTest extends OloTestCase
         } finally {
             @unlink($path);
         }
+    }
+
+    public function test_priority_export_includes_the_latest_progress_note(): void
+    {
+        $this->select($this->area, '0000123');
+        $order = WorkOrder::where('no_tq_sc_id', '0000123')->sole();
+        app(BranchProgressService::class)->update($this->area, $order, [
+            'revision' => $order->revision, 'progress_category' => 'INSTALASI', 'notes' => 'Jadwal sudah dikonfirmasi.',
+        ]);
+
+        $this->actingAs($this->area);
+        $book = $this->workbook($this->get(route('priorities.export')));
+        $this->assertSame("INSTALASI\nJadwal sudah dikonfirmasi.", $book['records'][0]['Update Progress']);
     }
 
     public function test_download_buttons_are_only_on_work_order_and_priority_tables_and_old_dashboard_routes_are_removed(): void
@@ -303,7 +321,7 @@ class OrderExportTest extends OloTestCase
         $this->assertStringNotContainsString('PRIVATE-ABSENT', AuditLog::where('action', 'orders.exported')->sole()->getRawOriginal('metadata'));
     }
 
-    public function test_all_physical_column_values_use_raw_database_data_in_both_exports_without_accessors_or_virtual_fields(): void
+    public function test_physical_columns_in_both_exports_use_raw_database_values(): void
     {
         $order = WorkOrder::where('no_tq_sc_id', '0000123')->sole();
         DB::table('work_orders')->where('id_work_orders', $order->getKey())->update(['alamat' => 'Alamat lengkap uji', 'branch' => 'BRANCH SUMBER', 'umur_hari' => '999', 'kategori_umur' => 'Kategori tersimpan',
@@ -318,7 +336,12 @@ class OrderExportTest extends OloTestCase
         foreach (['work-orders.export', 'priorities.export'] as $route) {
             $book = $this->workbook($this->get(route($route, ['q' => '0000123'])));
             $row = $book['records'][0];
-            $this->assertCount(count($before), $book['headers']);
+            $expectedHeaders = array_keys($before);
+            if ($route === 'priorities.export') {
+                $expectedHeaders[] = 'Update Progress';
+                $this->assertSame('', $row['Update Progress']);
+            }
+            $this->assertSame($expectedHeaders, $book['headers']);
             foreach ($before as $name => $value) {
                 if (in_array($name, ['tgl_order', 'tgl_ps']) || str_ends_with($name, '_at')) {
                     continue; // Native Excel date/datetime serials are checked separately.
