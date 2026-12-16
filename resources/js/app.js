@@ -1,4 +1,5 @@
 import { setupJtBoq } from './jt-boq';
+import { setupPriorityIssueTools } from './priority-issue-tools';
 import { setupPasswordVisibility } from './password-visibility';
 import { setupMaterialTemplate } from './material-template';
 import { setupDashboardTables } from './dashboard-tables';
@@ -8,6 +9,7 @@ import { setupSyncPolling } from './sync-polling';
 
 setupFormConfirmation(document, message => window.confirm(message));
 setupDashboardTables(document);
+setupPriorityIssueTools(document);
 setupExcelDownloads(document);
 setupJtBoq(document);
 setupPasswordVisibility(document);

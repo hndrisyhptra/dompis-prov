@@ -144,7 +144,7 @@ class PriorityMonitoringTabsTest extends OloTestCase
         $dom = new DOMDocument;
         @$dom->loadHTML($page->getContent());
         $xpath = new DOMXPath($dom);
-        $this->assertSame(['Branch', 'No WO / TQ-SC-ID', 'Status order', 'Update Progress/Kendala'], array_map(fn ($node) => trim($node->textContent), iterator_to_array($xpath->query('//table[contains(@class,"priority-issues-table")]/thead/tr/th'))));
+        $this->assertSame(['Pilih', 'Branch', 'No WO / TQ-SC-ID', 'Status order', 'Update Progress/Kendala', 'Salin'], array_map(fn ($node) => trim($node->textContent), iterator_to_array($xpath->query('//table[contains(@class,"priority-issues-table")]/thead/tr/th'))));
         $this->assertSame(3, $xpath->query('//nav[@aria-label="Tab Monitoring Order Prioritas"]/a')->length);
         $this->assertSame('priority-tab-issues', $xpath->query('//nav[@aria-label="Tab Monitoring Order Prioritas"]/a[@aria-current="page"]')->item(0)->getAttribute('id'));
         $this->assertSame(1, $xpath->query('//form//input[@name="tab" and @value="issues"]')->length);

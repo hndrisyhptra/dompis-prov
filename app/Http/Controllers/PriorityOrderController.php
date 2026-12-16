@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\PriorityOrderListRequest;
+use App\Models\ProgressStatusOption;
 use App\Models\WorkOrder;
 use App\Services\BranchOrderScope;
 use App\Services\OwnerGroupAnalyticsService;
@@ -31,8 +32,11 @@ class PriorityOrderController extends Controller
         }
         $orders = $query->orderBy('id_branches')->orderBy('task_bima')->orderBy('no_tq_sc_id')->orderBy('id_work_orders')->paginate(25)->withQueryString();
         $issueUpdates = $activeTab === 'issues' ? $monitoring->operationalUpdates($orders->getCollection()) : collect();
+        $permissions = ScopedOrderListPermissions::for($request->user());
 
         return view('priorities.monitoring', ['report' => $report, 'branchOwners' => $branchOwners, 'orders' => $orders, 'filters' => $filters, 'activeTab' => $activeTab, 'issueUpdates' => $issueUpdates,
+            'canUpdateProgress' => $permissions['update'],
+            'progressOptions' => $activeTab === 'issues' && $orders->isNotEmpty() && $permissions['update'] ? ProgressStatusOption::choices() : collect(),
             'branches' => $scope->branches($request->user()), 'area' => $request->user()->role->areaScope()]);
     }
 

@@ -1,5 +1,11 @@
 # Detail dan halaman aksi Work Order
 
+## Update massal dan salin ke chat
+
+Buka **Work Orders → Update Progress Massal** atau **Monitoring Order Prioritas → Order Kendala**. Pilih hingga 25 order pada halaman aktif, lalu simpan satu status dari Master Data dan satu catatan untuk seluruh pilihan. Opsi penyelesaian kendala tersedia saat memilih status progress. Transaksi memakai cakupan dan riwayat pembaruan per order yang berlaku. Jika pilihan sudah berubah atau ada order yang kehilangan akses, batch tidak tersimpan.
+
+Di **Order Kendala**, tombol **Salin** menyalin satu pembaruan. **Salin halaman** menyalin seluruh catatan pada halaman aktif dan berubah menjadi **Salin pilihan** ketika order dicentang. Pesan berisi No WO, status terbaru, dan catatan pada baris berikutnya. Aplikasi menulis teks ke clipboard untuk ditempel manual ke Telegram atau WhatsApp. Catatan dan tombol salin hanya tersedia sesudah login.
+
 ## Pembaruan 16 Desember 2026
 
 Daftar dan Detail Work Order menyediakan satu aksi **Update Progress & Kendala**. Pilihan status diisi dari **Master Data → Status Progress atau Kendala**. Pengelola dapat menambah, mengedit, atau menghapus pilihan. Kategori acuan mengatur perilaku dan rekap, misalnya status yang mengacu pada HOLD menghasilkan kendala aktif. Catatan detail wajib diisi sebagai teks bebas. Aksi **Close** tetap memakai formulir konfirmasi penyelesaian sendiri.

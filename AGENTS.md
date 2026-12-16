@@ -1,5 +1,10 @@
 # AGENTS.md — OLO Command Center
 
+## Konfirmasi wajib sebelum pengujian — 16 Desember 2026
+
+- Minta konfirmasi eksplisit dari pemilik sebelum setiap pelaksanaan pengujian manual atau otomatis, termasuk satu tes, suite, dan pengujian ulang setelah perbaikan. Jelaskan pengujian yang akan dijalankan dan database efektif yang akan dipakai jika pengujian mengakses database. Tunggu persetujuan untuk pelaksanaan tersebut sebelum menjalankan perintah.
+- Setelah disetujui, pastikan pengujian database memakai SQLite `:memory:` atau database khusus pengujian yang terisolasi. Verifikasi konfigurasi efektif, termasuk pengaruh cache konfigurasi, sebelum pengujian yang dapat melakukan migrasi atau reset. Database MariaDB lokal `dompisprov`, database pemulihan, dan database server tidak boleh menjadi target pengujian yang mengubah data.
+
 ## Manage Owner Grup
 Submenu Master Data mengelola kelompok yang menjadi pilihan Mapping Owner Grup dan sumber kolom serta filter laporan. Migrasi 000024 memuat nama lama dan kelompok yang sudah dipakai. Perubahan nama mengikuti mapping yang terhubung tanpa mengubah sumber BIMA, sedangkan penghapusan kelompok yang masih dirujuk ditolak. Akses memakai izin Master Data yang sudah berlaku. Detail: docs/MANAGE_OWNER_GROUPS.md.
 

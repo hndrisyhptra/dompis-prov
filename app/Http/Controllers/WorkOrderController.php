@@ -43,8 +43,11 @@ class WorkOrderController extends Controller
         $queueCounts = $queues->counts($base, $today);
         $queues->apply($query, $queue, $today);
         $orders = $query->orderByRaw('CASE WHEN last_progress_at IS NULL THEN 0 ELSE 1 END')->latest('tgl_order')->latest('id_work_orders')->paginate(25)->withQueryString();
+        $permissions = ScopedOrderListPermissions::for($request->user());
+        $bulkProgressMode = $permissions['update'] && $request->boolean('bulk_progress');
 
-        return view('work-orders.index', ['orders' => $orders, 'scopedOrderPermissions' => ScopedOrderListPermissions::for($request->user()),
+        return view('work-orders.index', ['orders' => $orders, 'scopedOrderPermissions' => $permissions,
+            'bulkProgressMode' => $bulkProgressMode, 'progressOptions' => $bulkProgressMode ? ProgressStatusOption::choices() : collect(),
             'queueCounts' => $queueCounts, 'contextRegion' => ! empty($filters['region']) ? Region::withTrashed()->find($filters['region'])?->name : null,
             'types' => WorkOrder::visibleTo($request->user())->select('jenis_pekerjaan')->distinct()->orderBy('jenis_pekerjaan')->pluck('jenis_pekerjaan')->map(fn ($type) => strtoupper(trim($type ?? '', ' ')) ?: 'TANPA JENIS')->unique(),
             'branches' => $scope->branches($request->user()), 'filters' => $filters,

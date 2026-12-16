@@ -33,10 +33,8 @@ class BranchProgressController extends Controller
             'boq_next' => ['nullable', Rule::in(['upload', 'skip']), Rule::prohibitedIf($mode !== 'progress' || $category !== 'JT')], 'operational_status' => 'prohibited', 'resolve_issues' => ['sometimes', 'boolean', Rule::prohibitedIf($isIssue)]],
             ['progress_category.in' => 'Status tidak tersedia pada halaman ini.', 'notes.required' => $isIssue ? 'Detail kendala wajib diisi.' : 'Catatan pembaruan wajib diisi.']);
         $data['progress_category'] = $category;
-        $statusLabel = $option && ($option->preset_key !== $category || $option->name !== $definition['categories'][$category])
-            ? $option->name : null;
         $service->update($request->user(), $workOrder, $data + [
-            'workflow_mode' => $isIssue ? 'issue' : $mode, 'progress_status_label' => $statusLabel,
+            'workflow_mode' => $isIssue ? 'issue' : $mode, 'progress_status_label' => $option?->snapshotLabel(),
         ]);
 
         if (($data['boq_next'] ?? null) === 'upload' && $data['progress_category'] === 'JT') {

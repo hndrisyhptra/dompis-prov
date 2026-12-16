@@ -6,6 +6,7 @@ use App\Models\AuditLog;
 use App\Models\User;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderPriority;
+use App\Support\BulkWorkOrderNumbers;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -18,15 +19,7 @@ class PriorityBulkBookmarkService
     public function preview(User $actor, string $input): array
     {
         Gate::forUser($actor)->authorize('priority-orders');
-        $numbers = preg_split('/[\s,;]+/u', trim($input), -1, PREG_SPLIT_NO_EMPTY) ?: [];
-        if (! $numbers || count($numbers) > 50) {
-            throw ValidationException::withMessages(['numbers' => 'Masukkan 1–50 No WO. Maksimal 50 entri termasuk nomor duplikat.']);
-        }
-        foreach ($numbers as $number) {
-            if (mb_strlen($number) > 191) {
-                throw ValidationException::withMessages(['numbers' => 'Setiap No WO maksimal 191 karakter.']);
-            }
-        }
+        $numbers = BulkWorkOrderNumbers::parse($input);
         // Database collations may be insensitive; filter again using exact source identity.
         $orders = WorkOrder::visibleTo($actor)->whereIn('no_tq_sc_id', $numbers)
             ->select(['id_work_orders', 'id_branches', 'no_tq_sc_id', 'progress_category', 'status_order', 'task_bima', 'status_bima'])
