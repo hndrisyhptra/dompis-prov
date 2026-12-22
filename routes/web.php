@@ -7,6 +7,7 @@ use App\Http\Controllers\BranchDashboardController;
 use App\Http\Controllers\BranchMappingController;
 use App\Http\Controllers\BranchProgressController;
 use App\Http\Controllers\BulkProgressController;
+use App\Http\Controllers\IndihomeOrderController;
 use App\Http\Controllers\MasterDataController;
 use App\Http\Controllers\MaterialReportController;
 use App\Http\Controllers\OrderExportController;
@@ -63,6 +64,10 @@ Route::middleware(['auth', ActiveUser::class])->group(function () {
     Route::get('/work-orders/bulk-progress/by-number', [BulkProgressController::class, 'create'])->name('work-orders.bulk-progress.numbers');
     Route::post('/work-orders/bulk-progress/by-number', [BulkProgressController::class, 'preview'])->middleware('throttle:20,1')->name('work-orders.bulk-progress.preview');
     Route::get('/work-orders', [WorkOrderController::class, 'index'])->name('work-orders.index');
+    Route::get('/indihome/work-orders', [IndihomeOrderController::class, 'index'])
+        ->middleware('cache.headers:private;no_store')->name('indihome.orders.index');
+    Route::post('/indihome/work-orders/sync', [IndihomeOrderController::class, 'sync'])
+        ->middleware(['can:sync', 'throttle:4,1'])->name('indihome.orders.sync');
     Route::get('/priority-orders', [PriorityOrderController::class, 'index'])->middleware('can:priority-orders')->name('priorities.index');
     Route::delete('/priority-orders/reset', [PriorityOrderController::class, 'reset'])->middleware(['can:priority-orders', 'throttle:30,1'])->name('priorities.reset');
     Route::get('/priority-orders/monitoring', [PriorityOrderController::class, 'monitoring'])->middleware('can:priority-orders')->name('priorities.monitoring');

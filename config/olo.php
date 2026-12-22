@@ -2,6 +2,12 @@
 
 return [
     'inbound' => env('WO_ORDER_SOURCE', 'excel'),
+    'indihome' => [
+        'spreadsheet_id' => env('INDIHOME_SPREADSHEET_ID', ''),
+        'sheet_name' => env('INDIHOME_SHEET_NAME', ''),
+        'auto_sync' => env('INDIHOME_AUTO_SYNC', false),
+        'max_rows' => 100000,
+    ],
     'sheets' => [
         // Unconfigured is deliberately the default. Fake is only allowed outside production.
         'driver' => env('SHEETS_DRIVER', 'google'),

@@ -3,14 +3,15 @@
 namespace App\Services\Sheets;
 
 use App\Contracts\GoogleSheetGateway;
+use App\Support\IndihomeColumns;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
 class GoogleSheetsGateway implements GoogleSheetGateway
 {
-    private function spreadsheet(): string
+    private function spreadsheet(string $key = 'olo.sheets.spreadsheet_id'): string
     {
-        $id = config('olo.sheets.spreadsheet_id');
+        $id = config($key);
         if (! is_string($id) || ! preg_match('/^[a-zA-Z0-9_-]{10,200}$/', $id)) {
             throw new SheetException('Spreadsheet ID belum dikonfigurasi dengan benar.');
         }
@@ -18,21 +19,21 @@ class GoogleSheetsGateway implements GoogleSheetGateway
         return $id;
     }
 
-    private function token(): string
+    private function token(bool $readonly = false): string
     {
         $path = config('olo.sheets.credentials_path');
         if (! $path || ! is_readable($path) || ! is_file($path)) {
             throw new SheetException('File kredensial service account belum tersedia.');
         }
 
-        return Cache::remember('google-token:'.hash_file('sha256', $path), 3000, function () use ($path) {
+        return Cache::remember('google-token:'.hash_file('sha256', $path).($readonly ? ':readonly' : ''), 3000, function () use ($path, $readonly) {
             $key = json_decode(file_get_contents($path), true);
             if (! isset($key['client_email'], $key['private_key'])) {
                 throw new SheetException('Format service account tidak valid.');
             }
             $encode = fn ($value) => rtrim(strtr(base64_encode($value), '+/', '-_'), '=');
             $jwt = $encode(json_encode(['alg' => 'RS256', 'typ' => 'JWT'])).'.'.$encode(json_encode([
-                'iss' => $key['client_email'], 'scope' => 'https://www.googleapis.com/auth/spreadsheets',
+                'iss' => $key['client_email'], 'scope' => 'https://www.googleapis.com/auth/spreadsheets'.($readonly ? '.readonly' : ''),
                 'aud' => 'https://oauth2.googleapis.com/token', 'iat' => time(), 'exp' => time() + 3600,
             ]));
             if (! openssl_sign($jwt, $signature, $key['private_key'], OPENSSL_ALGO_SHA256)) {
@@ -48,16 +49,42 @@ class GoogleSheetsGateway implements GoogleSheetGateway
         });
     }
 
-    private function request(string $method, string $suffix, array $data = []): array
+    private function request(string $method, string $suffix, array $data = [], ?string $spreadsheet = null): array
     {
-        $id = $this->spreadsheet();
-        $response = Http::withToken($this->token())->acceptJson()->connectTimeout(5)->timeout(20)
+        $id = $spreadsheet ?? $this->spreadsheet();
+        $response = Http::withToken($this->token(readonly: $spreadsheet !== null))->acceptJson()->connectTimeout(5)->timeout(20)
             ->retry([250, 1000], throw: false)->{$method}("https://sheets.googleapis.com/v4/spreadsheets/{$id}{$suffix}", $data);
         if (! $response->successful()) {
             throw new SheetException('Google Sheets tidak dapat diakses (HTTP '.$response->status().'). Periksa izin atau coba lagi.');
         }
 
         return $response->json() ?? [];
+    }
+
+    public function readIndihome(bool $headerOnly = false): iterable
+    {
+        $id = $this->spreadsheet('olo.indihome.spreadsheet_id');
+        $title = config('olo.indihome.sheet_name');
+        if (! is_string($title) || trim($title) === '') {
+            throw new \InvalidArgumentException('Nama tab sumber IndiHome belum dikonfigurasi.');
+        }
+        $metadata = $this->request('get', '', ['fields' => 'sheets.properties'], $id);
+        $sheet = collect($metadata['sheets'] ?? [])->first(fn ($item) => ($item['properties']['title'] ?? null) === $title);
+        $grid = $sheet['properties']['gridProperties'] ?? [];
+        if (($grid['columnCount'] ?? 0) < count(IndihomeColumns::HEADERS) || ($grid['rowCount'] ?? 0) < 1) {
+            throw new \InvalidArgumentException('Tab sumber IndiHome belum tersedia atau memiliki kurang dari 38 kolom.');
+        }
+        $lastRow = $headerOnly ? 1 : $grid['rowCount'];
+        if ($lastRow > config('olo.indihome.max_rows') + 1) {
+            throw new \InvalidArgumentException('Grid sheet IndiHome melebihi batas 100.000 baris data. Kurangi jumlah baris pada tab sumber.');
+        }
+        $tab = "'".str_replace("'", "''", $title)."'";
+        for ($first = 1; $first <= $lastRow; $first += 10000) {
+            $end = min($first + 9999, $lastRow);
+            $range = $tab.'!A'.$first.':AL'.$end;
+            $result = $this->request('get', '/values/'.rawurlencode($range), ['valueRenderOption' => 'FORMATTED_VALUE'], $id);
+            yield from $result['values'] ?? [];
+        }
     }
 
     public function readBima(): array
