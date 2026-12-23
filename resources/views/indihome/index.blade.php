@@ -10,7 +10,7 @@
         @if($installed)
             <div class="form-actions">
                 <button type="button" class="button secondary" id="indihome-sync-history-open" aria-haspopup="dialog" aria-controls="indihome-sync-history-dialog">Sync History</button>
-                @if($configured)
+                @if(!$sourceError)
                     <form method="POST" action="{{ route('indihome.orders.sync') }}" data-confirm-skip data-loading="Mengirim permintaan…">
                         @csrf
                         <button type="submit" class="button primary"><x-icon name="sync"/> Sync Data</button>
@@ -26,8 +26,8 @@
     <div class="notice gap-top">Tabel monitoring IndiHome belum tersedia. Modul siap digunakan setelah migrasi dipasang.</div>
 @else
     @can('sync')
-        @if(!$configured)
-            <div class="notice gap-top">Spreadsheet dan nama tab sumber IndiHome belum dikonfigurasi.</div>
+        @if($sourceError)
+            <div class="notice gap-top">{{ $sourceError }}</div>
         @endif
         @if($currentRun && $currentRun->progressStatus()['active'])
             @include('indihome.sync-progress', ['run' => $currentRun])

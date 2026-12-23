@@ -1,6 +1,7 @@
 <?php
 
 use App\Jobs\SyncIndihomeOrders;
+use App\Services\Sheets\IndihomeSheetSource;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -13,5 +14,5 @@ Artisan::command('inspire', function () {
 Schedule::command('olo:refresh-order-aging')->dailyAt('00:05')->timezone('Asia/Jakarta')->withoutOverlapping();
 Schedule::command('olo:telegram-retry')->everyMinute()->withoutOverlapping();
 Schedule::call(fn () => SyncIndihomeOrders::enqueue())->name('indihome-orders-sync')->hourly()->timezone('Asia/Jakarta')
-    ->when(fn () => config('olo.indihome.auto_sync') && filled(config('olo.indihome.spreadsheet_id'))
-        && filled(config('olo.indihome.sheet_name')) && Schema::hasTable('indihome_sync_runs') && Schema::hasTable('indihome_work_orders'));
+    ->when(fn () => config('olo.indihome.auto_sync') && IndihomeSheetSource::configurationError() === null
+        && Schema::hasTable('indihome_sync_runs') && Schema::hasTable('indihome_work_orders'));

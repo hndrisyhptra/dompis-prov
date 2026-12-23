@@ -29,10 +29,13 @@ class IndihomeSyncRun extends Model
         };
 
         return [
+            'id' => $this->getKey(), 'state' => $this->state,
             'active' => $active, 'progress' => $finished ? 100 : ($stats['progress'] ?? 0), 'phase' => $phase,
             'accepted' => $finished ? $accepted : null, 'read' => $finished ? $read : null,
             'success_rate' => $finished && $read > 0 ? round(100 * $accepted / $read, 1) : null,
             'error' => $this->error,
+            'notice' => $this->state === 'queued' && $this->created_at?->lte(now()->subMinute())
+                ? 'Job sudah menunggu lebih dari satu menit. Pastikan worker Wibsy aktif dan membaca antrean yang sama.' : null,
         ];
     }
 }

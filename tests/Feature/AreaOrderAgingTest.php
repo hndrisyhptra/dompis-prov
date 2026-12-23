@@ -55,7 +55,7 @@ class AreaOrderAgingTest extends OloTestCase
         $this->order('EXCLUDED-PS', 50, ['task_bima' => 'Aging PS']);
         DB::table('work_orders')->update(['umur_hari' => 999, 'kategori_umur' => '> 28 HARI']);
         $before = WorkOrder::orderBy('id_work_orders')->get()->map->getRawOriginal()->all();
-        $page = $this->actingAs($this->area)->get(route('area.dashboard'))->assertOk()->assertSee('Mapping Aging Order')->assertDontSee('OPEN &amp; STUCK per Jenis Pekerjaan', false)->assertDontSee('per Jenis Transaksi');
+        $page = $this->actingAs($this->area)->get(route('area.dashboard', ['dashboard_service' => 'wibs']))->assertOk()->assertSee('Mapping Aging Order')->assertDontSee('OPEN &amp; STUCK per Jenis Pekerjaan', false)->assertDontSee('per Jenis Transaksi');
         $report = $page->viewData('mappingOrders')['aging'];
         $this->assertSame('2026-10-27', $report['date']);
         $this->assertSame(9, $report['total']);
@@ -86,7 +86,7 @@ class AreaOrderAgingTest extends OloTestCase
         $this->order('STUCK', 40, ['task_bima' => 'Aging STUCK']);
         $this->actingAs($this->area);
         foreach ([[], ['region' => 1, 'service' => 'METRO', 'jenis_pekerjaan' => 'MODIFY']] as $filters) {
-            $page = $this->get(route('area.dashboard', $filters))->assertOk();
+            $page = $this->get(route('area.dashboard', $filters + ['dashboard_service' => 'wibs']))->assertOk();
             $this->assertSame($filters ? 2 : 6, $page->viewData('mappingOrders')['aging']['total']);
             $xpath = $this->xpath($page->getContent());
             foreach ($xpath->query('//table[contains(@class,"mapping-aging-table")]//a[@data-dashboard-orders]') as $link) {

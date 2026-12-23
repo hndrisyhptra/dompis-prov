@@ -9,9 +9,9 @@ use Illuminate\Support\Facades\Http;
 
 class GoogleSheetsGateway implements GoogleSheetGateway
 {
-    private function spreadsheet(string $key = 'olo.sheets.spreadsheet_id'): string
+    private function spreadsheet(): string
     {
-        $id = config($key);
+        $id = config('olo.sheets.spreadsheet_id');
         if (! is_string($id) || ! preg_match('/^[a-zA-Z0-9_-]{10,200}$/', $id)) {
             throw new SheetException('Spreadsheet ID belum dikonfigurasi dengan benar.');
         }
@@ -63,11 +63,11 @@ class GoogleSheetsGateway implements GoogleSheetGateway
 
     public function readIndihome(bool $headerOnly = false, ?callable $onPageRead = null): iterable
     {
-        $id = $this->spreadsheet('olo.indihome.spreadsheet_id');
-        $title = config('olo.indihome.sheet_name');
-        if (! is_string($title) || trim($title) === '') {
-            throw new \InvalidArgumentException('Nama tab sumber IndiHome belum dikonfigurasi.');
+        if ($error = IndihomeSheetSource::configurationError()) {
+            throw new SheetException($error);
         }
+        $id = IndihomeSheetSource::spreadsheetId();
+        $title = IndihomeSheetSource::sheetName();
         $metadata = $this->request('get', '', ['fields' => 'sheets.properties'], $id);
         $sheet = collect($metadata['sheets'] ?? [])->first(fn ($item) => ($item['properties']['title'] ?? null) === $title);
         $grid = $sheet['properties']['gridProperties'] ?? [];

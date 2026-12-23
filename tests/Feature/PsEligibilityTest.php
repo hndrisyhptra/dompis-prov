@@ -63,7 +63,7 @@ class PsEligibilityTest extends OloTestCase
         $this->assertSame(0, WorkOrder::psOnDate('2026-10-22')->count());
         $this->assertSame(11, WorkOrder::waitingBima()->count());
         $before = WorkOrder::orderBy('id_work_orders')->get()->toArray();
-        $this->actingAs($this->area)->get(route('area.dashboard'))->assertOk()->assertViewHas('summary', fn ($data) => $data['ps_total'] === 15 && $data['ps_today'] === 15 && $data['waiting_bima'] === 11);
+        $this->actingAs($this->area)->get(route('area.dashboard', ['dashboard_service' => 'wibs']))->assertOk()->assertViewHas('summary', fn ($data) => $data['ps_total'] === 15 && $data['ps_today'] === 15 && $data['waiting_bima'] === 11);
         $user = $this->user();
         $user->branches()->attach($this->branch);
         $this->actingAs($user)->get(route('branch.dashboard'))->assertOk()->assertViewHas('ps_total', 15)->assertViewHas('complete', 15)->assertViewHas('waiting_bima', 11);
@@ -83,7 +83,7 @@ class PsEligibilityTest extends OloTestCase
         $this->get(route('branch.dashboard'))->assertViewHas('complete', 0)->assertViewHas('period_complete', 0);
         $this->pull([$this->row('LATE-BIMA', [14 => 'Approval E2E Testing Manual', 13 => 'COMPLETE', 15 => '2026-10-17'])]);
         $this->get(route('branch.dashboard'))->assertViewHas('complete', 0)->assertViewHas('period_complete', 1);
-        $area = $this->actingAs($this->area)->get(route('area.dashboard'))->assertOk();
+        $area = $this->actingAs($this->area)->get(route('area.dashboard', ['dashboard_service' => 'wibs']))->assertOk();
         $this->assertSame(1, $area->viewData('summary')['ps_total']);
         $this->assertSame(0, $area->viewData('summary')['ps_today']);
         $this->assertEquals($before, $order->fresh()->only(array_keys($before)));

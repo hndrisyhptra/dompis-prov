@@ -55,7 +55,7 @@ class DashboardDrilldownTest extends OloTestCase
     {
         $this->fixtures();
         $before = WorkOrder::orderBy('id_work_orders')->get()->toArray();
-        $response = $this->actingAs($this->area)->get(route('area.dashboard'))->assertOk()->assertSee('On Going')->assertSee('Complete')
+        $response = $this->actingAs($this->area)->get(route('area.dashboard', ['dashboard_service' => 'wibs']))->assertOk()->assertSee('On Going')->assertSee('Complete')
             ->assertSee('New Order Hari ini')->assertDontSee('Dalam proses')->assertDontSee('Penutupan');
         $xpath = $this->xpath($response->getContent());
         $this->assertSame(12, $xpath->query('//table[contains(@class,"area-matrix")]/tfoot/tr/*')->length);

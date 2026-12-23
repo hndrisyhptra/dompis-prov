@@ -12,7 +12,7 @@ class OwnerGrupUiTest extends OloTestCase
         $this->pull([$this->row()]);
         $order = WorkOrder::sole();
         $order->update(['owner_grup' => 'OWNER UJI', 'progress_category' => 'CLOSE', 'status_bima' => 'COMPLETE']);
-        $this->actingAs($this->area)->get(route('area.dashboard'))->assertOk()->assertDontSee('PS terkonfirmasi')->assertSee('PS hari ini')->assertSee('Potensi PS')->assertSee('New Order');
+        $this->actingAs($this->area)->get(route('area.dashboard', ['dashboard_service' => 'wibs']))->assertOk()->assertDontSee('PS terkonfirmasi')->assertSee('PS hari ini')->assertSee('Potensi PS')->assertSee('New Order');
         foreach ([Role::BranchAdmin, Role::BranchHd, Role::TeamLeader] as $role) {
             $user = $this->user($role);
             $user->branches()->attach($this->branch);

@@ -11,6 +11,7 @@ use App\Models\Region;
 use App\Models\ServiceArea;
 use App\Models\WorkOrder;
 use App\Services\IndihomeSyncService;
+use App\Services\Sheets\IndihomeSheetSource;
 use App\Support\IndihomeColumns;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Queue;
@@ -77,8 +78,12 @@ class IndihomeMonitoringTest extends OloTestCase
         $queued = IndihomeSyncRun::where('state', 'queued')->sole();
         Queue::assertPushed(SyncIndihomeOrders::class, fn ($job) => $job->actorId === $this->area->getKey() && $job->runId === $queued->id);
         $statusUrl = route('indihome.orders.sync-status', $queued);
-        $this->get($url)->assertOk()->assertSee('id="indihome-sync-progress"', false);
-        $this->getJson($statusUrl)->assertOk()->assertJsonPath('progress', 0)->assertJsonPath('active', true);
+        $this->get($url)->assertOk()->assertSee('id="indihome-sync-progress"', false)
+            ->assertSee('data-sync-poll="'.route('indihome.orders.sync-status', $queued, false).'"', false);
+        $queued->forceFill(['created_at' => now()->subMinutes(2)])->save();
+        $this->getJson($statusUrl)->assertOk()->assertJsonPath('progress', 0)->assertJsonPath('active', true)
+            ->assertJsonPath('state', 'queued')->assertJsonPath('id', $queued->id)
+            ->assertJsonPath('notice', 'Job sudah menunggu lebih dari satu menit. Pastikan worker Wibsy aktif dan membaca antrean yang sama.');
         $queued->update(['state' => 'running', 'stats' => ['progress' => 85, 'phase' => 'Menyimpan data ke database']]);
         $this->getJson($statusUrl)->assertOk()->assertJsonPath('progress', 85)->assertJsonPath('active', true);
         $queued->update(['state' => 'partial', 'stats' => ['read' => 4, 'new' => 1, 'updated' => 0, 'unchanged' => 2,
@@ -118,6 +123,25 @@ class IndihomeMonitoringTest extends OloTestCase
         $this->actingAs($branchUser)->get(route('indihome.orders.index'))
             ->assertOk()->assertSeeText('WO-MASTER-1')->assertDontSeeText('STO Master Lain');
         $this->get(route('indihome.orders.index', ['service_area' => $otherArea->getKey()]))->assertForbidden();
+    }
+
+    public function test_indihome_sync_rejects_invalid_sheet_configuration_before_queueing(): void
+    {
+        Queue::fake();
+        $url = route('indihome.orders.index');
+        $this->actingAs($this->area);
+
+        config(['olo.indihome.spreadsheet_id' => 'https://example.com/spreadsheets/d/sample-spreadsheet/edit',
+            'olo.indihome.sheet_name' => 'Orders']);
+        $this->get($url)->assertOk()->assertSeeText('INDIHOME_SPREADSHEET_ID belum valid')->assertDontSeeText('Sync Data');
+        $this->from($url)->post(route('indihome.orders.sync'))->assertRedirect($url)->assertSessionHasErrors('indihome');
+        Queue::assertNothingPushed();
+
+        config(['olo.indihome.spreadsheet_id' => '  https://docs.google.com/spreadsheets/d/sample-spreadsheet/edit?gid=1445384595#gid=1445384595  ']);
+        $this->assertSame('sample-spreadsheet', IndihomeSheetSource::spreadsheetId());
+        $this->get($url)->assertOk()->assertSeeText('Sync Data');
+        $this->from($url)->post(route('indihome.orders.sync'))->assertRedirect($url);
+        Queue::assertPushed(SyncIndihomeOrders::class);
     }
 
     private function sheetRow(array $values): array

@@ -26,6 +26,17 @@ class DashboardRequest extends FormRequest
             : ['days' => ['nullable', Rule::in([7, 14, 30])]]);
     }
 
+    public static function areaService(array $filters): string
+    {
+        if (isset($filters['dashboard_service'])) {
+            return $filters['dashboard_service'];
+        }
+
+        // Existing WIBS links may carry report filters without the service parameter.
+        return array_diff_key($filters, ['dashboard_service' => true, 'report_date' => true]) === []
+            ? 'indihome' : 'wibs';
+    }
+
     protected function prepareForValidation(): void
     {
         if (! $this->has('jenis_pekerjaan') && $this->has('job_type')) {

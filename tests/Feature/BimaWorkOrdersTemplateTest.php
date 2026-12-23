@@ -53,7 +53,7 @@ class BimaWorkOrdersTemplateTest extends OloTestCase
         foreach ($users as $user) {
             $this->actingAs($user)->get(route('branch.dashboard'))->assertOk()->assertViewHas('closed_by_branch', 1)->assertViewHas('waiting_bima', 0)->assertViewHas('ps_total', 1)->assertViewHas('period_complete', 0);
         }
-        $area = $this->actingAs($this->area)->get(route('area.dashboard'))->assertOk();
+        $area = $this->actingAs($this->area)->get(route('area.dashboard', ['dashboard_service' => 'wibs']))->assertOk();
         $this->assertSame(1, $area->viewData('summary')['total']);
         $this->assertSame(1, $area->viewData('summary')['closed_by_branch']);
         $this->assertSame(1, $area->viewData('summary')['ps_total']);

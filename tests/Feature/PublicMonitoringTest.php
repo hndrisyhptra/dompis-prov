@@ -29,7 +29,7 @@ class PublicMonitoringTest extends OloTestCase
         $shared->issues()->create(['id_users' => $this->area->getKey(), 'category' => 'ACCESS',
             'description' => 'Catatan kendala internal uji', 'pic' => 'PIC internal uji']);
 
-        $home = $this->get('/')->assertOk()->assertSeeInOrder(['Dashboard Area', 'Monitoring Prioritas', 'Work Orders'])
+        $home = $this->get(route('public.dashboard', ['dashboard_service' => 'wibs']))->assertOk()->assertSeeInOrder(['Dashboard Area', 'Monitoring Prioritas', 'Work Orders'])
             ->assertSee('Login')->assertDontSee('Sync Center')->assertDontSee('List Order Prioritas')
             ->assertViewHas('summary', fn ($counts) => $counts['total'] === 3)
             ->assertSee('Progress Region &amp; Branch', false)->assertSee('Mapping Jenis Pekerjaan')

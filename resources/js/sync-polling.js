@@ -4,6 +4,9 @@ export function setupSyncPolling(root, fetcher = fetch, browser = window) {
     const state = poll.querySelector('[data-poll-state]');
     const error = poll.querySelector('[data-poll-error]');
     const retry = poll.querySelector('[data-poll-retry]');
+    const indihome = poll.dataset.syncKind === 'indihome';
+    const progress = indihome ? poll.querySelector('progress') : null;
+    const notice = indihome ? poll.querySelector('[data-poll-notice]') : null;
     let timer, controller, failures = 0, busy = false, stopped = false;
     const failure = (message, halt = false) => Object.assign(new Error(message), { feedback: message, halt });
     function schedule(delay) {
@@ -29,7 +32,7 @@ export function setupSyncPolling(root, fetcher = fetch, browser = window) {
             const response = await fetcher(url.href, { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin', cache: 'no-store', signal: controller.signal });
             if ([401, 419].includes(response.status) || response.redirected) throw failure('Sesi login berakhir atau halaman dialihkan. Muat ulang halaman dan masuk kembali.', true);
             if (response.status === 403) throw failure('Akses pembaruan status ditolak (HTTP 403). Muat ulang halaman dan periksa akun login.', true);
-            if (response.status === 404) throw failure('Riwayat sinkronisasi tidak ditemukan (HTTP 404). Kembali ke Sync Center.', true);
+            if (response.status === 404) throw failure('Riwayat sinkronisasi tidak ditemukan (HTTP 404). Muat ulang halaman dan periksa rute aplikasi.', true);
             if (response.status === 429) {
                 minimumDelay = Math.min(120000, Math.max(30000, (Number(response.headers.get('Retry-After')) || 0) * 1000));
                 throw failure('Pembaruan status dibatasi server (HTTP 429). Tunggu sebentar; pemeriksaan akan dicoba lagi.');
@@ -38,14 +41,24 @@ export function setupSyncPolling(root, fetcher = fetch, browser = window) {
             if (!response.headers.get('Content-Type')?.includes('application/json')) throw failure('Server mengirim halaman, bukan pembaruan status. Muat ulang halaman untuk memeriksa sesi login.', true);
             let result;
             try { result = await response.json(); } catch (_) { throw failure('Balasan status tidak dapat dibaca. Pemeriksaan akan dicoba lagi.'); }
-            const states = ['queued', 'running', 'retrying', 'awaiting_mapping', 'preview_ready', 'success', 'partial_success', 'failed'];
-            if (!states.includes(result?.state) || (poll.dataset.syncJob && String(result.id_sync_jobs) !== poll.dataset.syncJob)) throw failure('Balasan status tidak sesuai riwayat ini. Muat ulang halaman untuk memeriksa kembali.', true);
+            const states = indihome ? ['queued', 'running', 'success', 'partial', 'failed']
+                : ['queued', 'running', 'retrying', 'awaiting_mapping', 'preview_ready', 'success', 'partial_success', 'failed'];
+            const jobId = indihome ? result?.id : result?.id_sync_jobs;
+            if (!states.includes(result?.state) || (poll.dataset.syncJob && String(jobId) !== poll.dataset.syncJob)) throw failure('Balasan status tidak sesuai riwayat ini. Muat ulang halaman untuk memeriksa kembali.', true);
             if (!['queued', 'running', 'retrying'].includes(result.state)) {
                 stopped = true;
+                if (indihome) poll.hidden = true;
                 browser.location.reload();
                 return;
             }
-            state.textContent = result.state;
+            if (indihome) {
+                progress.value = result.progress;
+                const label = `${result.phase} · ${result.progress}%`;
+                if (state.textContent !== label) state.textContent = label;
+                notice.textContent = result.notice || '';
+            } else {
+                state.textContent = result.state;
+            }
             error.textContent = result.error || '';
             retry.hidden = true;
             failures = 0;

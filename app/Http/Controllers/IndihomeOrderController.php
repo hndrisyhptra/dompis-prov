@@ -8,6 +8,7 @@ use App\Models\IndihomeWorkOrder;
 use App\Models\Region;
 use App\Models\ServiceArea;
 use App\Services\BranchOrderScope;
+use App\Services\Sheets\IndihomeSheetSource;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
 
@@ -57,7 +58,7 @@ class IndihomeOrderController extends Controller
 
         $currentRun = $runs->firstWhere('id', session('indihome_sync_run')) ?? $runs->first();
 
-        return view('indihome.index', ['configured' => $this->sourceConfigured()] + compact(
+        return view('indihome.index', ['sourceError' => IndihomeSheetSource::configurationError()] + compact(
             'installed', 'orders', 'branches', 'filters', 'regions', 'serviceAreas', 'stos', 'statuses', 'runs', 'currentRun',
         ));
     }
@@ -65,8 +66,11 @@ class IndihomeOrderController extends Controller
     public function sync(Request $request)
     {
         abort_unless($request->user()->canSync(), 403);
-        if (! $this->installed() || ! $this->sourceConfigured()) {
-            return back()->withErrors(['indihome' => 'Migrasi dan konfigurasi Google Sheets IndiHome harus tersedia sebelum sinkronisasi.']);
+        if (! $this->installed()) {
+            return back()->withErrors(['indihome' => 'Migrasi tabel IndiHome harus diterapkan sebelum sinkronisasi.']);
+        }
+        if ($error = IndihomeSheetSource::configurationError()) {
+            return back()->withErrors(['indihome' => $error]);
         }
         $run = SyncIndihomeOrders::enqueue($request->user()->getKey());
         if ($run === null) {
@@ -84,10 +88,5 @@ class IndihomeOrderController extends Controller
     private function installed(): bool
     {
         return Schema::hasTable('indihome_work_orders') && Schema::hasTable('indihome_sync_runs');
-    }
-
-    private function sourceConfigured(): bool
-    {
-        return filled(config('olo.indihome.spreadsheet_id')) && filled(config('olo.indihome.sheet_name'));
     }
 }

@@ -34,12 +34,11 @@ class PublicMonitoringController extends Controller
                 return redirect()->route('branch.dashboard');
             }
 
-            return redirect()->route('area.dashboard', $request->query('dashboard_service') === 'indihome'
-                ? $request->only('dashboard_service', 'report_date') : []);
+            return redirect()->route('area.dashboard', $request->only(array_keys(DashboardRequest::filterRules(true))));
         }
 
         $filters = $request->validate(['branch' => 'nullable|integer|exists:branches,id_branches'] + DashboardRequest::filterRules(true));
-        if (($filters['dashboard_service'] ?? null) === 'indihome') {
+        if (DashboardRequest::areaService($filters) === 'indihome') {
             return view('area.indihome-dashboard', $indihome->report($filters['report_date'] ?? null));
         }
 

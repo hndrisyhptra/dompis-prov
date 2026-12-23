@@ -41,11 +41,11 @@ class AreaOpenTransactionsTest extends OloTestCase
         $this->order('STUCK-UJI', 'STUCK');
         $this->order('EXCLUDED-PS', 'PS');
 
-        foreach ([route('public.dashboard'), route('area.dashboard')] as $dashboard) {
-            if ($dashboard === route('area.dashboard')) {
+        foreach (['public.dashboard', 'area.dashboard'] as $dashboard) {
+            if ($dashboard === 'area.dashboard') {
                 $this->actingAs($this->area);
             }
-            $page = $this->get($dashboard)->assertOk()->assertSee('Mapping Jenis Pekerjaan')->assertSee('Mapping Aging Order')
+            $page = $this->get(route($dashboard, ['dashboard_service' => 'wibs']))->assertOk()->assertSee('Mapping Jenis Pekerjaan')->assertSee('Mapping Aging Order')
                 ->assertDontSee('OPEN &amp; STUCK per Jenis Pekerjaan', false);
             $this->assertArrayNotHasKey('transactions', $page->viewData('mappingOrders'));
         }

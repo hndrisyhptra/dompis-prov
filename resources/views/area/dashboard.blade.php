@@ -21,6 +21,7 @@
     <a class="stat kpi-link" href="{{ $listUrl(['queue' => 'new_order']) }}"><span class="small muted">New Order</span><strong>{{ number_format($summary['new_order']) }}</strong><span class="small muted">Review Order TSQ sesuai status BIMA</span></a>
 </div>
 <section class="panel gap-top"><form method="GET" class="filters area-filter-form" data-loading="Memuat dashboard…">
+    <input type="hidden" name="dashboard_service" value="wibs">
     <input type="hidden" name="tab" value="{{ $activeTab }}">
     @if(isset($filters['ps_view']))<input type="hidden" name="ps_view" value="{{ $filters['ps_view'] }}">@endif
     <div><label for="region">Regional</label><select id="region" name="region"><option value="">Semua regional</option>@foreach($regions as $region)<option value="{{ $region->getKey() }}" @selected((string) request('region') === (string) $region->getKey())>{{ $region->name }}</option>@endforeach</select></div>

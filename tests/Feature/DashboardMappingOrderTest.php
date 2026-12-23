@@ -52,8 +52,8 @@ class DashboardMappingOrderTest extends OloTestCase
         $invalid = $this->order('UNKNOWN-CATEGORY', extra: ['id_branches' => $regionless->getKey(), 'jenis_pekerjaan' => 'SUSPEND']);
         DB::table('work_orders')->where('id_work_orders', $invalid->getKey())->update(['mapping_order' => 'ps']);
         $before = WorkOrder::orderBy('id_work_orders')->get()->map->getRawOriginal()->all();
-        $public = $this->get(route('public.dashboard'))->assertOk()->assertSee('Mapping Jenis Pekerjaan');
-        $page = $this->actingAs($this->area)->get(route('area.dashboard'))->assertOk()->assertSee('Mapping Jenis Pekerjaan')->assertSee('Tanpa Region')->assertSee('Belum ditugaskan');
+        $public = $this->get(route('public.dashboard', ['dashboard_service' => 'wibs']))->assertOk()->assertSee('Mapping Jenis Pekerjaan');
+        $page = $this->actingAs($this->area)->get(route('area.dashboard', ['dashboard_service' => 'wibs']))->assertOk()->assertSee('Mapping Jenis Pekerjaan')->assertSee('Tanpa Region')->assertSee('Belum ditugaskan');
         $report = $page->viewData('mappingOrders');
         $this->assertSame(6, $report['total']);
         $matrix = $report['jobTypes'];
@@ -93,7 +93,7 @@ class DashboardMappingOrderTest extends OloTestCase
         // Month selects the PS chart, not a hidden date limit on this cumulative table.
         $this->get(route('area.dashboard', $filters + ['tab' => 'owner-group']))->assertOk()->assertViewHas('mappingOrders', null)->assertDontSee('Mapping Jenis Pekerjaan');
         foreach ([Role::SuperAdmin, Role::AreaCoordinator, Role::AreaAdmin, Role::AreaHd] as $role) {
-            $this->actingAs($this->user($role))->get(route('area.dashboard'))->assertOk()->assertSee('Mapping Jenis Pekerjaan');
+            $this->actingAs($this->user($role))->get(route('area.dashboard', ['dashboard_service' => 'wibs']))->assertOk()->assertSee('Mapping Jenis Pekerjaan');
         }
         $this->actingAs($this->user(Role::BranchAdmin))->get(route('area.dashboard'))->assertForbidden();
     }
@@ -143,7 +143,8 @@ class DashboardMappingOrderTest extends OloTestCase
         $actor = $this->user(Role::BranchHd);
         $actor->branches()->attach([$this->branch->getKey(), $other->getKey()]);
         foreach ([[$this->area, 'area.dashboard'], [$actor, 'branch.dashboard']] as [$user, $route]) {
-            $page = $this->actingAs($user)->get(route($route))->assertOk();
+            $filters = $route === 'area.dashboard' ? ['dashboard_service' => 'wibs'] : [];
+            $page = $this->actingAs($user)->get(route($route, $filters))->assertOk();
             $links = $this->mappingLinks($page->getContent());
             $this->assertNotEmpty(iterator_to_array($links));
             foreach ($links as $link) {

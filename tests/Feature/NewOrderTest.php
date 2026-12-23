@@ -29,7 +29,7 @@ class NewOrderTest extends OloTestCase
         $this->pull($rows);
         $before = WorkOrder::orderBy('id_work_orders')->get()->toArray();
         $this->actingAs($this->area);
-        $dashboard = $this->get(route('area.dashboard'))->assertOk()->assertSee('New Order');
+        $dashboard = $this->get(route('area.dashboard', ['dashboard_service' => 'wibs']))->assertOk()->assertSee('New Order');
         $this->assertSame(7, $dashboard->viewData('summary')['new_order']);
         $this->assertSame(1, $dashboard->viewData('summary')['potential_ps']);
         $this->assertSame(0, $dashboard->viewData('summary')['ps_total']);
@@ -90,7 +90,7 @@ class NewOrderTest extends OloTestCase
         $this->assertSame('INSTALASI', $order->fresh()->progress_category);
         $this->assertSame('Survey awal oleh Branch.', $order->events()->where('revision', 1)->sole()->notes);
         $this->assertSame('SURVEY', $order->events()->where('revision', 2)->sole()->old_progress_category);
-        $this->actingAs($this->area)->get(route('area.dashboard'))->assertViewHas('summary', fn ($summary) => $summary['new_order'] === 0 && $summary['potential_ps'] === 1);
+        $this->actingAs($this->area)->get(route('area.dashboard', ['dashboard_service' => 'wibs']))->assertViewHas('summary', fn ($summary) => $summary['new_order'] === 0 && $summary['potential_ps'] === 1);
         $this->get(route('work-orders.index', ['queue' => 'new_order']))->assertOk()->assertViewHas('total', 0)->assertSee('Belum ada WO untuk filter ini');
         $this->actingAs($this->user())->get(route('branch.dashboard'))->assertOk()->assertViewHas('new_order', 0)->assertViewHas('potential_ps', 0);
         $this->get(route('work-orders.index', ['queue' => 'new_order']))->assertOk()->assertViewHas('total', 0);

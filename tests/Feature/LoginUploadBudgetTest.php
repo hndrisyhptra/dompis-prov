@@ -42,7 +42,7 @@ class LoginUploadBudgetTest extends OloTestCase
         $login->assertRedirect(route('area.dashboard'));
         $this->assertAuthenticatedAs($this->area);
         $this->assertLessThanOrEqual(4, $loginStats['queries']);
-        [$dashboard, $dashboardStats] = $this->measure(fn () => $this->get(route('area.dashboard')));
+        [$dashboard, $dashboardStats] = $this->measure(fn () => $this->get(route('area.dashboard', ['dashboard_service' => 'wibs'])));
         $dashboard->assertOk()->assertViewHas('summary', fn ($summary) => $summary['total'] === 1000);
         $this->assertLessThanOrEqual(10, $dashboardStats['queries']);
         file_put_contents('/private/tmp/olo-login-request-profile-'.DB::getDriverName().'.json', json_encode(['login' => $loginStats, 'dashboard' => $dashboardStats], JSON_PRETTY_PRINT));

@@ -16,7 +16,7 @@ class AreaDashboardTest extends OloTestCase
         $this->fixtures();
         $before = WorkOrder::orderBy('id_work_orders')->get()->toArray();
         $this->actingAs($this->area);
-        $this->get(route('area.dashboard'))->assertOk()->assertViewHas('activeTab', 'progress')
+        $this->get(route('area.dashboard', ['dashboard_service' => 'wibs']))->assertOk()->assertViewHas('activeTab', 'progress')
             ->assertSee('id="area-dashboard-progress"', false)->assertDontSee('Rekap jenis pekerjaan')->assertDontSee('Perolehan PS harian')
             ->assertDontSee('id="owner-group-title"', false);
         $filters = ['region' => 1, 'branch' => $this->branch->getKey(), 'service' => 'METRO', 'jenis_pekerjaan' => 'MODIFY', 'month' => '2026-09'];
@@ -73,11 +73,12 @@ class AreaDashboardTest extends OloTestCase
     public function test_only_four_area_roles_have_dashboard_and_the_correct_home_after_login(): void
     {
         $this->get(route('area.dashboard'))->assertRedirect('/login');
-        $this->get('/')->assertOk()->assertViewIs('area.dashboard');
+        $this->get('/')->assertOk()->assertViewIs('area.indihome-dashboard');
         foreach ([Role::SuperAdmin, Role::AreaCoordinator, Role::AreaAdmin, Role::AreaHd] as $role) {
             $user = $this->user($role);
             $this->post('/login', ['email' => $user->email, 'password' => 'password'])->assertRedirect(route('area.dashboard'));
-            $response = $this->get(route('area.dashboard'))->assertOk()->assertSee('Dashboard Area')->assertSee('Progress Region &amp; Branch', false)->assertDontSee('Rekap jenis pekerjaan')->assertDontSee('Dashboard Branch');
+            $response = $this->get(route('area.dashboard'))->assertOk()->assertViewIs('area.indihome-dashboard')
+                ->assertSee('Dashboard Area')->assertDontSee('Dashboard Branch');
             if ($role === Role::AreaCoordinator) {
                 $response->assertDontSee('Sync Center');
             }
@@ -153,7 +154,7 @@ class AreaDashboardTest extends OloTestCase
 
     public function test_empty_unmapped_inactive_and_additional_job_types_are_not_lost(): void
     {
-        $this->actingAs($this->area)->get(route('area.dashboard'))->assertOk()->assertSee('Belum ada order dalam filter ini');
+        $this->actingAs($this->area)->get(route('area.dashboard', ['dashboard_service' => 'wibs']))->assertOk()->assertSee('Belum ada order dalam filter ini');
         $this->get(route('area.dashboard', ['tab' => 'ach-ps']))->assertOk()->assertViewHas('month_ps', 0);
         $this->pull([$this->row('UNMAPPED'), $this->row('ARCHIVED'), $this->row('NO-TYPE')]);
         WorkOrder::where('no_tq_sc_id', 'UNMAPPED')->update(['id_branches' => null, 'jenis_pekerjaan' => 'EXTRA']);
@@ -161,7 +162,7 @@ class AreaDashboardTest extends OloTestCase
         $archived = Branch::create(['code' => 'ARCHIVED', 'name' => 'Cabang nonaktif']);
         WorkOrder::where('no_tq_sc_id', 'ARCHIVED')->update(['id_branches' => $archived->getKey()]);
         $archived->delete();
-        $response = $this->get(route('area.dashboard'))->assertOk()->assertSee('Cabang nonaktif')->assertSee('Belum terpetakan')->assertSee('EXTRA');
+        $response = $this->get(route('area.dashboard', ['dashboard_service' => 'wibs']))->assertOk()->assertSee('Cabang nonaktif')->assertSee('Belum terpetakan')->assertSee('EXTRA');
         $this->assertSame(3, $response->viewData('grand')['total']);
         $this->assertSame(1, $response->viewData('summary')['unmapped']);
         $this->get(route('work-orders.index', ['branch' => $archived->getKey(), 'jenis_pekerjaan' => 'all']))->assertOk()->assertSee('ARCHIVED');

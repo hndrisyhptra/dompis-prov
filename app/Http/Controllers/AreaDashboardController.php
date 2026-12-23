@@ -17,7 +17,7 @@ class AreaDashboardController extends Controller
         Gate::authorize('area-dashboard');
         $filters = $request->validated();
 
-        if (($filters['dashboard_service'] ?? null) === 'indihome') {
+        if (DashboardRequest::areaService($filters) === 'indihome') {
             return view('area.indihome-dashboard', $indihome->report($filters['report_date'] ?? null));
         }
 

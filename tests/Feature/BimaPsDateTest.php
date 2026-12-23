@@ -99,7 +99,7 @@ class BimaPsDateTest extends OloTestCase
         foreach (['NOT-PS-COMPLETE', 'NOT-IN-APPROVED-PS-LIST', 'TASK-ONLY'] as $id) {
             $this->assertNull(WorkOrder::where('no_tq_sc_id', $id)->sole()->tgl_ps);
         }
-        $area = $this->get(route('area.dashboard'))->assertOk();
+        $area = $this->get(route('area.dashboard', ['dashboard_service' => 'wibs']))->assertOk();
         $this->assertSame(14, $area->viewData('summary')['ps_today']);
         $this->assertSame(0, $area->viewData('summary')['missing_ps_date']);
         $actor = $this->user(Role::BranchHd);

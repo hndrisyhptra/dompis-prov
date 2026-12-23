@@ -1,4 +1,5 @@
 @php
+    $est = $row['acomp'] + $row['ps'];
     $ratio = $row['re'] > 0 ? 100 * $row['ps'] / $row['re'] : null;
     $ratioLabel = match (true) {
         $ratio === null => '—',
@@ -9,7 +10,7 @@
         're' => ['checkpoint-re', $row['re']],
         'acomp' => ['checkpoint-ps', $row['acomp']],
         'ps' => ['checkpoint-ps', $row['ps']],
-        'est' => ['checkpoint-ps', $row['acomp'] + $row['ps']],
+        'est' => ['checkpoint-ps', $est],
         'one_day' => ['checkpoint-ods', $row['one_day']],
         'ratio' => ['checkpoint-ps', $ratioLabel],
     ];

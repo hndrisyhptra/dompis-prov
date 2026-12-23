@@ -12,7 +12,6 @@
     @include('area.service-tabs', ['activeService' => 'indihome'])
     <div class="area-context">
         <span>{{ $reportDay->locale('id')->translatedFormat('l, d F Y') }} · WIB</span>
-        <span>Sinkronisasi terakhir: {{ $lastSync ? $lastSync->format('d/m/Y H:i').' WIB' : 'Belum tersedia' }}</span>
     </div>
     @if(!$installed)
         <div class="notice gap-top">Tabel monitoring IndiHome belum tersedia.</div>
@@ -82,12 +81,13 @@
                 </tfoot>
             </table>
         </div>
-        <div class="area-table-note small muted">
-            Sumber: Kpro Fulfillment End State. RE HI mencakup sisa PI hingga hari ini. PS One Day Service menghitung order yang masuk dan mencapai PS pada hari yang sama.
+        <footer class="area-table-note small muted checkpoint-footer">
             @if(!$reportDay->isSameDay($today))
-                Tanggal lampau dihitung dari status terakhir yang masih tersedia di sumber.
+                <span class="checkpoint-historical">Tanggal lampau dihitung dari status terakhir yang masih tersedia di sumber.</span>
             @endif
-        </div>
+            <span>Source: Kpro - Fullfilment End State</span>
+            <span class="checkpoint-last-sync">Last Sync : @if($lastSync)<time datetime="{{ $lastSync->toIso8601String() }}">{{ $lastSync->format('d/m/Y H:i') }} WIB</time>@else Belum tersedia @endif</span>
+        </footer>
     </section>
     @include('dashboard.order-dialog')
 </div>

@@ -2,10 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { setupSyncPolling } from '../../resources/js/sync-polling.js';
 
-function fixture(path = '/sync/jobs/28') {
+function fixture(path = '/sync/jobs/28', syncKind) {
     const state = { textContent: 'running' }, error = { textContent: '' };
+    const progress = { value: 0 }, notice = { textContent: '' };
     const retry = { hidden: true, disabled: false, addEventListener(_, fn) { this.click = fn; } };
-    const poll = { dataset: { syncPoll: path, syncJob: '28' }, querySelector: key => ({ '[data-poll-state]': state, '[data-poll-error]': error, '[data-poll-retry]': retry })[key] };
+    const poll = { dataset: { syncPoll: path, syncJob: '28', syncKind }, querySelector: key => ({
+        '[data-poll-state]': state, '[data-poll-error]': error, '[data-poll-retry]': retry, '[data-poll-notice]': notice, progress,
+    })[key] };
     const timers = new Map(), calls = [];
     let serial = 0, reloads = 0;
     const browser = { location: { href: 'https://wibsy.test/sync/jobs/28', reload() { reloads++; } },
@@ -16,8 +19,28 @@ function fixture(path = '/sync/jobs/28') {
     });
     const controller = setupSyncPolling({ querySelector: () => poll }, fetcher, browser);
     const response = (body = { id_sync_jobs: 28, state: 'running' }, status = 200, type = 'application/json', extras = {}) => ({ ok: status >= 200 && status < 300, status, headers: { get: key => key === 'Retry-After' ? '60' : type }, json: async () => body, ...extras });
-    return { state, error, retry, timers, calls, browser, controller, response, get reloads() { return reloads; } };
+    return { state, error, retry, timers, calls, browser, controller, response, progress, notice, poll, get reloads() { return reloads; } };
 }
+
+test('IndiHome updates the progress bar and worker notice using its own job id', async () => {
+    const f = fixture('/indihome/work-orders/sync/28', 'indihome');
+    let done = f.controller.refresh();
+    assert.equal(f.calls[0].url, 'https://wibsy.test/indihome/work-orders/sync/28');
+    f.calls[0].resolve(f.response({ id: 28, state: 'queued', progress: 0, phase: 'Menunggu worker antrean', notice: 'Periksa worker.' }));
+    await done;
+    assert.equal(f.state.textContent, 'Menunggu worker antrean · 0%');
+    assert.equal(f.notice.textContent, 'Periksa worker.');
+    done = f.controller.refresh();
+    f.calls[1].resolve(f.response({ id: 28, state: 'running', progress: 40, phase: 'Membaca data' }));
+    await done;
+    assert.equal(f.progress.value, 40);
+    assert.equal(f.notice.textContent, '');
+    done = f.controller.refresh();
+    f.calls[2].resolve(f.response({ id: 28, state: 'partial' }));
+    await done;
+    assert.equal(f.poll.hidden, true);
+    assert.equal(f.reloads, 1);
+});
 
 test('poll uses HTTPS current origin, credentials and no cache, reloads only for matching terminal job', async () => {
     const f = fixture();

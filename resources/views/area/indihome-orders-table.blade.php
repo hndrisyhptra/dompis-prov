@@ -3,7 +3,7 @@
         <strong>{{ number_format($orders->total(), 0, ',', '.') }} order</strong>
         <p class="small muted">{{ $day }} · WIB · Halaman {{ $orders->currentPage() }} dari {{ $orders->lastPage() }}</p>
         @if($metric === 'ratio')
-            <p class="small muted">Daftar mencakup PS sebagai pembilang dan RE HI sebagai penyebut.</p>
+            <p class="small muted">PS/RE HI = jumlah order COMPWORK pada tanggal laporan ÷ RE HI × 100%. Daftar mencakup order PS dan RE HI.</p>
         @endif
     </div>
 </div>

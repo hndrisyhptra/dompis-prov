@@ -742,6 +742,9 @@ a.kpi-link:hover { border-color:var(--primary); text-decoration:none; }
 .indihome-checkpoint :is(thead, .checkpoint-total) .checkpoint-re { background: var(--checkpoint-re-bg); color: var(--checkpoint-re-text); }
 .indihome-checkpoint :is(thead, .checkpoint-total) .checkpoint-ps { background: var(--checkpoint-ps-bg); color: var(--checkpoint-ps-text); }
 .indihome-checkpoint :is(thead, .checkpoint-total) .checkpoint-ods { background: var(--checkpoint-ods-bg); color: var(--checkpoint-ods-text); }
+.checkpoint-footer { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 16px; }
+.checkpoint-last-sync { margin-inline-start: auto; text-align: right; }
+.checkpoint-historical { flex-basis: 100%; }
 
 .ps-branch-daily-matrix { width:max-content; min-width:100%; }
 .ps-branch-daily-matrix th,.ps-branch-daily-matrix td { padding:8px 9px; font-size:11px; }

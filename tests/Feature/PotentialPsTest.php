@@ -30,7 +30,7 @@ class PotentialPsTest extends OloTestCase
         $this->pull($rows);
         $before = WorkOrder::orderBy('id_work_orders')->get()->toArray();
         $this->actingAs($this->area);
-        $dashboard = $this->get(route('area.dashboard'))->assertOk()->assertSee('Potensi PS');
+        $dashboard = $this->get(route('area.dashboard', ['dashboard_service' => 'wibs']))->assertOk()->assertSee('Potensi PS');
         $this->assertSame(8, $dashboard->viewData('summary')['potential_ps']);
         $this->assertSame(0, $dashboard->viewData('summary')['ps_total']);
         $list = $this->get(route('work-orders.index', ['queue' => 'potential_ps', 'jenis_pekerjaan' => 'all']))->assertOk()->assertViewHas('total', 8)->assertDontSee('EXCLUDED-');
@@ -80,7 +80,7 @@ class PotentialPsTest extends OloTestCase
         $this->pull([$this->row('CHANGING', [14 => 'Approval E2E Testing Manual', 13 => 'COMPLETE'])]);
         $this->assertSame(0, WorkOrder::potentialPs()->count());
         $this->assertSame('CLOSE', $order->fresh()->progress_category);
-        $this->actingAs($this->area)->get(route('area.dashboard'))->assertOk()
+        $this->actingAs($this->area)->get(route('area.dashboard', ['dashboard_service' => 'wibs']))->assertOk()
             ->assertViewHas('summary', fn ($summary) => $summary['potential_ps'] === 0 && $summary['ps_total'] === 1);
         $this->get(route('work-orders.index', ['queue' => 'potential_ps']))->assertOk()->assertViewHas('total', 0)->assertSee('Belum ada WO untuk filter ini');
         $unassigned = $this->user();
