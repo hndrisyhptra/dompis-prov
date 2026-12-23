@@ -10,6 +10,7 @@ use App\Models\Region;
 use App\Models\WorkOrder;
 use App\Services\AreaAnalyticsService;
 use App\Services\BranchOrderScope;
+use App\Services\IndihomeAreaDashboard;
 use App\Services\OwnerGroupAnalyticsService;
 use App\Services\PriorityMonitoringService;
 use App\Services\PriorityOrderQuery;
@@ -26,13 +27,22 @@ class PublicMonitoringController extends Controller
         'branch_completed_at', 'status_order', 'task_bima',
     ];
 
-    public function dashboard(Request $request, AreaAnalyticsService $analytics, BranchOrderScope $scope)
+    public function dashboard(Request $request, AreaAnalyticsService $analytics, BranchOrderScope $scope, IndihomeAreaDashboard $indihome)
     {
         if ($user = $request->user()) {
-            return redirect()->route($user->role->areaScope() ? 'area.dashboard' : 'branch.dashboard');
+            if (! $user->role->areaScope()) {
+                return redirect()->route('branch.dashboard');
+            }
+
+            return redirect()->route('area.dashboard', $request->query('dashboard_service') === 'indihome'
+                ? $request->only('dashboard_service', 'report_date') : []);
         }
 
         $filters = $request->validate(['branch' => 'nullable|integer|exists:branches,id_branches'] + DashboardRequest::filterRules(true));
+        if (($filters['dashboard_service'] ?? null) === 'indihome') {
+            return view('area.indihome-dashboard', $indihome->report($filters['report_date'] ?? null));
+        }
+
         $filters += ['jenis_pekerjaan' => 'all'];
         $orders = $scope->applyFilters(WorkOrder::query(), $filters);
 

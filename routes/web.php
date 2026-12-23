@@ -8,6 +8,7 @@ use App\Http\Controllers\BranchMappingController;
 use App\Http\Controllers\BranchProgressController;
 use App\Http\Controllers\BulkProgressController;
 use App\Http\Controllers\IndihomeOrderController;
+use App\Http\Controllers\IndihomeDashboardOrdersController;
 use App\Http\Controllers\MasterDataController;
 use App\Http\Controllers\MaterialReportController;
 use App\Http\Controllers\OrderExportController;
@@ -27,6 +28,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware(['throttle:60,1', 'cache.headers:private;no_store'])->name('public.')->group(function () {
     Route::get('/', [PublicMonitoringController::class, 'dashboard'])->name('dashboard');
+    Route::get('/dashboard/indihome/orders', IndihomeDashboardOrdersController::class)->name('indihome-orders');
     Route::get('/monitoring-prioritas', [PublicMonitoringController::class, 'priorities'])->name('priorities');
     Route::get('/work-orders/ringkasan', [PublicMonitoringController::class, 'orders'])->name('orders');
 });
@@ -47,6 +49,8 @@ Route::middleware(['auth', ActiveUser::class])->group(function () {
         Route::delete('/{masterType}/{record}', [MasterDataController::class, 'destroy'])->whereNumber('record')->name('destroy');
     });
     Route::get('/dashboard', [AreaDashboardController::class, 'index'])->middleware('can:area-dashboard')->name('area.dashboard');
+    Route::get('/area/dashboard/indihome/orders', IndihomeDashboardOrdersController::class)
+        ->middleware(['can:area-dashboard', 'throttle:60,1'])->name('area.indihome-orders');
     Route::get('/work-orders/export', [OrderExportController::class, 'orders'])->middleware('throttle:20,1')->name('work-orders.export');
     Route::get('/priority-orders/export', [OrderExportController::class, 'priorities'])->middleware(['can:priority-orders', 'throttle:20,1'])->name('priorities.export');
     Route::get('/revenue', [RevenueOverviewController::class, 'index'])->middleware('can:revenue-overview')->name('revenue.index');
@@ -68,6 +72,8 @@ Route::middleware(['auth', ActiveUser::class])->group(function () {
         ->middleware('cache.headers:private;no_store')->name('indihome.orders.index');
     Route::post('/indihome/work-orders/sync', [IndihomeOrderController::class, 'sync'])
         ->middleware(['can:sync', 'throttle:4,1'])->name('indihome.orders.sync');
+    Route::get('/indihome/work-orders/sync/{run}', [IndihomeOrderController::class, 'syncStatus'])
+        ->middleware(['can:sync', 'throttle:30,1'])->whereNumber('run')->name('indihome.orders.sync-status');
     Route::get('/priority-orders', [PriorityOrderController::class, 'index'])->middleware('can:priority-orders')->name('priorities.index');
     Route::delete('/priority-orders/reset', [PriorityOrderController::class, 'reset'])->middleware(['can:priority-orders', 'throttle:30,1'])->name('priorities.reset');
     Route::get('/priority-orders/monitoring', [PriorityOrderController::class, 'monitoring'])->middleware('can:priority-orders')->name('priorities.monitoring');

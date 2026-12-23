@@ -13,7 +13,7 @@ class IndihomeSyncService
 {
     public function __construct(private BimaOrderResolver $branches) {}
 
-    public function import(iterable $rows): array
+    public function import(iterable $rows, ?callable $beforeSave = null): array
     {
         $names = null;
         $stats = array_fill_keys(['read', 'new', 'updated', 'unchanged', 'rejected', 'duplicates', 'unassigned'], 0);
@@ -59,6 +59,10 @@ class IndihomeSyncService
             if ($count > 1) {
                 $stats['duplicates'] += $count;
             }
+        }
+
+        if ($beforeSave !== null) {
+            $beforeSave();
         }
 
         return $this->branches->withRoutingCache(fn () => DB::transaction(function () use ($staged, $seen, $stats) {

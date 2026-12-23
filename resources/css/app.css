@@ -703,6 +703,46 @@ a.kpi-link:hover { border-color:var(--primary); text-decoration:none; }
 
 .area-dashboard-tabs { flex-wrap:wrap; }
 
+.indihome-checkpoint {
+    --checkpoint-re-bg: #ffdc73;
+    --checkpoint-re-text: #3c2e08;
+    --checkpoint-ps-bg: #a5e6af;
+    --checkpoint-ps-text: #133919;
+    --checkpoint-ods-bg: #9fe7f2;
+    --checkpoint-ods-text: #063842;
+    min-width: 820px;
+    font-variant-numeric: tabular-nums;
+}
+.dark .indihome-checkpoint {
+    --checkpoint-re-bg: #624707;
+    --checkpoint-re-text: #fff0c2;
+    --checkpoint-ps-bg: #1c512b;
+    --checkpoint-ps-text: #d7f8dc;
+    --checkpoint-ods-bg: #17525e;
+    --checkpoint-ods-text: #d7f8fc;
+}
+.indihome-checkpoint th,
+.indihome-checkpoint td {
+    border: 1px solid var(--border);
+    padding: 5px 8px;
+    min-width: 0;
+    font-size: 12px;
+    line-height: 1.45;
+    vertical-align: middle;
+}
+.indihome-checkpoint th { color: var(--text); }
+.indihome-checkpoint thead th,
+.indihome-checkpoint td,
+.indihome-checkpoint .checkpoint-region { text-align: center; }
+.indihome-checkpoint thead th { white-space: normal; }
+.indihome-checkpoint .checkpoint-region { font-weight: 650; }
+.indihome-checkpoint .checkpoint-total > * { font-weight: 700; }
+.indihome-checkpoint .checkpoint-order-link { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.indihome-checkpoint :is(thead, .checkpoint-total) .checkpoint-label { background: var(--primary); color: white; }
+.indihome-checkpoint :is(thead, .checkpoint-total) .checkpoint-re { background: var(--checkpoint-re-bg); color: var(--checkpoint-re-text); }
+.indihome-checkpoint :is(thead, .checkpoint-total) .checkpoint-ps { background: var(--checkpoint-ps-bg); color: var(--checkpoint-ps-text); }
+.indihome-checkpoint :is(thead, .checkpoint-total) .checkpoint-ods { background: var(--checkpoint-ods-bg); color: var(--checkpoint-ods-text); }
+
 .ps-branch-daily-matrix { width:max-content; min-width:100%; }
 .ps-branch-daily-matrix th,.ps-branch-daily-matrix td { padding:8px 9px; font-size:11px; }
 .ps-branch-daily-matrix .branch-sticky { min-width:165px; }

@@ -61,7 +61,7 @@ class GoogleSheetsGateway implements GoogleSheetGateway
         return $response->json() ?? [];
     }
 
-    public function readIndihome(bool $headerOnly = false): iterable
+    public function readIndihome(bool $headerOnly = false, ?callable $onPageRead = null): iterable
     {
         $id = $this->spreadsheet('olo.indihome.spreadsheet_id');
         $title = config('olo.indihome.sheet_name');
@@ -84,6 +84,9 @@ class GoogleSheetsGateway implements GoogleSheetGateway
             $range = $tab.'!A'.$first.':AL'.$end;
             $result = $this->request('get', '/values/'.rawurlencode($range), ['valueRenderOption' => 'FORMATTED_VALUE'], $id);
             yield from $result['values'] ?? [];
+            if ($onPageRead !== null) {
+                $onPageRead($end, $lastRow);
+            }
         }
     }
 

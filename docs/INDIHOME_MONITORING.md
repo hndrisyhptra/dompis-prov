@@ -21,4 +21,25 @@ NO	WONUM	CRMORDERTYPE	REGIONAL LAMA	DATEL BARU	STO	SCORDERNO	PACKAGE_NAME	SERVIC
 
 Tombol **Sync History** membuka modal berisi delapan sinkronisasi terbaru. Kolom **Trigger** menampilkan **Manual** untuk permintaan dari tombol **Sync Data** dan **Auto** untuk sinkronisasi terjadwal. Riwayat menampilkan baris baru, berubah, sama, duplikat, ditolak, serta yang belum ditugaskan. Satu job unik mencegah permintaan manual dan jadwal berjalan bersamaan.
 
+Panel **Progress Sync Data** tampil saat job menunggu antrean atau sedang berjalan. Setelah proses berakhir, hasilnya tersedia pada **Sync History**. Persentase baris berhasil dihitung dari baris baru, berubah, atau sama dibagi jumlah baris yang dibaca. Jika proses gagal, riwayat menampilkan pesannya.
+
 Tab live dibaca dalam bagian 10.000 baris hingga batas grid 100.000 baris data. Hasil bacaan ditampung sementara sampai semua bagian berhasil dibaca, lalu disimpan dalam satu transaksi. Atur `retry_after` antrean database lebih dari 240 detik agar melebihi waktu tunggu job.
+
+## Dashboard Area
+
+Tab **INDIHOME** menampilkan agregat Check Point PS yang sama pada dashboard publik dan dashboard Area setelah login. Laporan membaca order yang sudah tersinkronisasi ke MySQL dan memakai Branch hasil mapping saat impor. Target 7K per Branch ditetapkan dari tabel referensi. Target tetap tersedia saat Branch belum memiliki order. Total target Jateng-DIY 564, Jatim 801, dan Bali Nusra 354, dengan total Area 1.719.
+
+| Kolom | Perhitungan |
+| --- | --- |
+| RE HI | Status PI (`STARTWORK`, `CONTWORK`) dengan `DATECREATED` sampai hari ini, termasuk sisa PI dari hari sebelumnya. |
+| ACOMP | `INSTCOMP`, `ACTCOMP`, `VALCOMP`, atau `VALSTART` dengan `STATUSDATE` hari ini. Ejaan `INSTCOM` dan `VALCOM` juga diterima. |
+| PS | `COMPWORK` dengan `STATUSDATE` hari ini. |
+| Est PS HI | ACOMP + PS. |
+| PS One Day Service | Order PS dengan `DATECREATED` dan `STATUSDATE` sama-sama hari ini. |
+| PS/RE HI | PS dibagi RE HI. Persentase positif di bawah 1% menampilkan pecahan. Jika RE HI nol, tampilkan garis pisah. Total memakai PS dan RE agregat. |
+
+Hari laporan mengikuti WIB. `CANCLWORK` diklasifikasikan sebagai Cancel dan `WORKFAIL` sebagai Fallout. Keduanya di luar hitungan PI, ACOMP, dan PS.
+
+Dashboard menampilkan waktu sinkronisasi terakhir dan tanggal data terakhir jika tanggal laporan lebih baru dari isi snapshot. Tanggal laporan dapat dipilih. Hitungan tanggal lampau menggunakan status terakhir yang masih tersimpan dari sumber.
+
+Angka hasil perhitungan dapat dibuka pada modal daftar Work Order sesuai tanggal, metrik, dan cakupan Branch, Region, atau Area. Kolom rasio menampilkan gabungan order PS dan RE HI. Target tetap bersifat referensi.

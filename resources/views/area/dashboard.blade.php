@@ -11,6 +11,7 @@
     <div><div class="eyebrow">OLO · Jawa–Bali</div><h1>Dashboard Area</h1><p class="muted">Monitoring distribusi order, progress Branch, dan perolehan PS dalam satu tampilan.</p></div>
     <div class="row">@unless(request()->routeIs('public.*'))@can('sync')<a href="{{ route('sync.index') }}" class="button secondary"><x-icon name="sync"/> Sync Center</a>@endcan @endunless<a href="{{ $listUrl() }}" class="button primary">Lihat order</a></div>
 </div>
+@include('area.service-tabs', ['activeService' => 'wibs'])
 <div class="area-context"><span>{{ $today->locale('id')->translatedFormat('l, d F Y') }} · WIB</span><span>Data diterima: {{ $latest_pull ? $latest_pull->timezone('Asia/Jakarta')->format('d M Y H:i').' WIB' : 'Belum ada data order dalam cakupan ini' }}</span></div>
 <div class="stats-grid branch-kpis area-kpis dashboard-kpis">
     <a class="stat kpi-link" href="{{ $listUrl() }}"><span class="small muted">Total order</span><strong>{{ number_format($summary['total']) }}</strong><span class="small muted">Akumulasi sesuai filter</span></a>
