@@ -745,6 +745,9 @@ a.kpi-link:hover { border-color:var(--primary); text-decoration:none; }
 .checkpoint-footer { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 16px; }
 .checkpoint-last-sync { margin-inline-start: auto; text-align: right; }
 .checkpoint-historical { flex-basis: 100%; }
+.provisioning-table .provisioning-issued { background: var(--danger-text); color: var(--surface); }
+.provisioning-table .provisioning-late { background: var(--danger-bg); color: var(--danger-text); }
+.provisioning-table .provisioning-total { background: var(--canvas); color: var(--text); font-weight: 650; }
 
 .ps-branch-daily-matrix { width:max-content; min-width:100%; }
 .ps-branch-daily-matrix th,.ps-branch-daily-matrix td { padding:8px 9px; font-size:11px; }

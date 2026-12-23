@@ -47,3 +47,16 @@ Hari laporan mengikuti WIB. `CANCLWORK` diklasifikasikan sebagai Cancel dan `WOR
 Dashboard menampilkan waktu sinkronisasi terakhir dan tanggal data terakhir jika tanggal laporan lebih baru dari isi snapshot. Tanggal laporan dapat dipilih. Hitungan tanggal lampau menggunakan status terakhir yang masih tersimpan dari sumber.
 
 Angka hasil perhitungan dapat dibuka pada modal daftar Work Order sesuai tanggal, metrik, dan cakupan Branch, Region, atau Area. Kolom rasio menampilkan gabungan order PS dan RE HI, dengan satu baris per order. Target tetap bersifat referensi.
+
+### Saldo Survey & PI TSEL AREA 3 Jawa Bali
+
+Tabel di bawah Check Point PS memakai status PI yang masih aktif (`STARTWORK` / `CONTWORK`) dan waktu `TGL_PI_AWAL` dalam WIB. Order dengan waktu PI kosong, tidak valid, atau melampaui waktu laporan dilewati. Tanggal lampau memakai akhir hari laporan dan status terkini di snapshot.
+
+Angka per Branch dan total Area dapat diklik untuk membuka daftar Work Order. Modal memakai tanggal dan batas waktu yang sama dengan laporan saat tautan dibuat.
+
+| Kelompok | Perhitungan |
+| --- | --- |
+| PI_LATE | Hari penuh (24 jam) tanpa pergerakan sampai waktu laporan, memakai waktu terbaru antara `TGL_PI_AWAL` dan `STATUSDATE`. Jika `STATUSDATE` kosong atau tidak valid, gunakan `TGL_PI_AWAL`. Bucket 1–3, 4–7, 8–14, dan ≥15 hari. |
+| Late | Jumlah empat bucket PI_LATE. |
+| Provisioning Issued | Usia kalender sejak `TGL_PI_AWAL`: HI = terbit pada tanggal laporan, H+1 = sehari sebelumnya, H+2 = dua hari sebelumnya, H+>3 = tiga hari atau lebih sebelumnya. |
+| Grand Total | Jumlah order unik pada keempat bucket Provisioning Issued. Late adalah subtotal analitis yang dapat mencakup order dalam bucket yang sama. |

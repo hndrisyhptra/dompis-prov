@@ -9,7 +9,7 @@
 </div>
 <div class="table-wrap dashboard-dialog-table" tabindex="0" aria-label="Daftar Work Order IndiHome">
     <table class="dashboard-table">
-        <thead><tr><th>WONUM</th><th>SC Order No</th><th>Branch / STO</th><th>Status</th><th>Tanggal RE</th><th>Tanggal status</th></tr></thead>
+        <thead><tr><th>WONUM</th><th>SC Order No</th><th>Branch / STO</th><th>Status</th><th>Tanggal RE</th>@if($provisioningList)<th>Tanggal PI Awal</th>@endif<th>Tanggal status</th></tr></thead>
         <tbody>
             @forelse($orders as $order)
                 <tr>
@@ -18,10 +18,11 @@
                     <td>{{ $order->branch }}<div class="small muted">{{ $order->sto ?? '—' }}</div></td>
                     <td>{{ $order->status }}</td>
                     <td>{{ $order->datecreated ?? '—' }}</td>
+                    @if($provisioningList)<td>{{ $order->tgl_pi_awal }}</td>@endif
                     <td>{{ $order->statusdate ?? '—' }}</td>
                 </tr>
             @empty
-                <tr><td colspan="6"><div class="empty"><h3>Belum ada order untuk pilihan ini</h3></div></td></tr>
+                <tr><td colspan="{{ $provisioningList ? 7 : 6 }}"><div class="empty"><h3>Belum ada order untuk pilihan ini</h3></div></td></tr>
             @endforelse
         </tbody>
     </table>

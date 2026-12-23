@@ -89,6 +89,7 @@
             <span class="checkpoint-last-sync">Last Sync : @if($lastSync)<time datetime="{{ $lastSync->toIso8601String() }}">{{ $lastSync->format('d/m/Y H:i') }} WIB</time>@else Belum tersedia @endif</span>
         </footer>
     </section>
+    @include('area.indihome-provisioning')
     @include('dashboard.order-dialog')
 </div>
 @endsection
